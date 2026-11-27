@@ -1,0 +1,12 @@
+{
+  "name": "shikayat-saathi-e2e",
+  "private": true,
+  "type": "module",
+  "description": "End-to-end tests: real Chrome, real backend, production frontend build. Run with `make e2e`.",
+  "scripts": {
+    "test": "node --test --test-concurrency=1 \"tests/*.test.mjs\""
+  },
+  "devDependencies": {
+    "puppeteer-core": "^25.19.0"
+  }
+}
