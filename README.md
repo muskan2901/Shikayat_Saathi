@@ -10,7 +10,28 @@ English, plus an admin console for reviewing those complaints.
 > to any government department."* Escalation letters start and end with
 > **DRAFT — NOT SENT TO ANY GOVERNMENT DEPARTMENT**.
 
-**Contents:** [Problem](#problem-and-users) · [Architecture](#architecture) · [Quick start](#quick-start) ·
+## Try it in one command
+
+```bash
+docker compose up --build
+```
+
+Then open **http://localhost:5173**. No `.env` and no API keys are needed.
+
+| Page | URL | What you see |
+|---|---|---|
+| Landing page | http://localhost:5173/ | What Shikayat Saathi is, the helpline **+91 22 6809 2953**, and the way in for citizens and staff |
+| Citizen app | http://localhost:5173/complaint | File a complaint by voice or text, in Hindi, Hinglish or English |
+| National console | http://localhost:5173/admin | Click **Try a demo account** on the sign-in page: super admin, department admin or officer |
+| API docs | http://localhost:8000/docs | Every endpoint, including the voice-agent tools |
+
+- **First start takes about a minute:** it loads ~3,000 simulated complaints across 12 states, plus offices and demo officers.
+- **Demo passwords:** generated on first start and printed in `docker compose logs backend`. The sign-in page lists them because `SHOW_DEMO_LOGINS` is `"true"` in `docker-compose.yml`. Set it to `"false"` before exposing the app publicly.
+- **Voice calls:** need a voice platform API key in `.env` (see `.env.example`). Without one, every screen still works, and calls show as "not sent" with the reason.
+
+Built by **Team Prompt Pirates**: Abhishek Chauhan & Muskan.
+
+**Contents:** [Try it](#try-it-in-one-command) · [Problem](#problem-and-users) · [Architecture](#architecture) · [Quick start](#quick-start) ·
 [Configuration](#configuration) · [Demo data](#demo-data) · [Containers](#running-in-containers) ·
 [Demo script](#three-minute-demo-script) · [Citizen app](#citizen-app) · [Admin console](#admin-console) ·
 [API](#api-reference) · [Conversation engine](#conversation-engine) · [Tests](#testing) ·
@@ -124,7 +145,7 @@ bounced back.
 ```
  Phone / desktop browser
  ┌──────────────────────────────────────────────────────────────────────┐
- │  Citizen app  /             Admin console  /admin                     │
+ │  Landing /   Citizen app /complaint   Admin console /admin            │
  │  ├ Web Speech API: speech → text (hi-IN, en-IN), text → speech        │
  │  ├ useConversation: session id in localStorage, rebuilt via GET       │
  │  └ no business logic: renders what the API returns                    │
@@ -189,7 +210,8 @@ in `backend/uv.lock` and the `package-lock.json` files.
 
 | Open | For |
 |---|---|
-| http://localhost:5173 | Citizen app (best on a phone-sized window) |
+| http://localhost:5173 | Public landing page (helpline, file online, staff login) |
+| http://localhost:5173/complaint | Citizen app (best on a phone-sized window) |
 | http://localhost:5173/admin | Admin console |
 | http://localhost:8000/docs | Interactive API docs |
 
@@ -361,7 +383,7 @@ frontend may start a few seconds before the backend is ready. Reload the page if
 
 ## Citizen app
 
-Open http://localhost:5173, ideally on a phone-sized screen.
+Open http://localhost:5173/complaint, ideally on a phone-sized screen.
 
 - **Speak or type.** Tap the large microphone and speak. What was heard appears in the text box; check or edit
   it, then press **Send**. Nothing is sent automatically. Low-confidence results get an extra "please check"
@@ -406,7 +428,7 @@ address can only type. To use the mic on a phone, forward the port over USB:
 adb reverse tcp:5173 tcp:5173    # phone with USB debugging on, connected to the laptop running make dev
 ```
 
-Then open `http://localhost:5173` in Chrome on the phone and check:
+Then open `http://localhost:5173/complaint` in Chrome on the phone and check:
 
 - [ ] The first mic tap asks for microphone permission; denying it shows a clear message and typing still works.
 - [ ] With **हिन्दी** selected, speech is transcribed in Devanagari into the editable box, not sent until **भेजें**.
