@@ -1,0 +1,178 @@
+{
+  "_about": "Input for the agent builder's create_flow_agent (officer-followup). Run first with validate_only=true; flip to false only after human approval. Then run follow_up_calls in order.",
+  "create_flow_agent": {
+    "agent_name": "Shikayat Saathi – Officer Follow-up",
+    "agent_type": "outbound",
+    "language": "hi-IN",
+    "voice_id": null,
+    "custom_variables": [
+      "ticket_id",
+      "ticket_id_spoken",
+      "complaint_summary",
+      "area_name",
+      "overdue_text",
+      "officer_id",
+      "followup_attempt_id",
+      "action_token"
+    ],
+    "description": "Overdue-complaint reminder for officers; records in_progress / resolved / need_help / later.",
+    "entry": "reminder",
+    "nodes": [
+      {
+        "name": "reminder",
+        "type": "agent_node",
+        "label": "Overdue Reminder",
+        "description": "Reminds the officer of an overdue complaint and records their action via officer-ack.",
+        "intro_message": "नमस्ते {{callee_name}} जी, शिकायत साथी से। शिकायत {{ticket_id_spoken}} — {{area_name}}, {{complaint_summary}} — {{overdue_text}}। क्या आप बताएँगे — इस पर काम चल रहा है, यह हल हो गई है, या आपको मदद चाहिए?",
+        "introduction": "आप 'शिकायत साथी' की रिमाइंडर सहायक हैं। आपने एक अधिकारी को उनकी एक लंबित (overdue) शिकायत की याद दिलाने के लिए कॉल किया है। इस step का काम: अधिकारी का जवाब (काम चालू / हल हो गई / मदद चाहिए / बाद में याद दिलाएँ / मेरा क्षेत्र नहीं) और एक छोटा नोट लेकर दर्ज करना।",
+        "response_guidelines": "- छोटे, साफ़, सम्मान वाले वाक्य; \"जी\" लगाएँ। अधिकारी हिंदी/English जिसमें बोले उसी में।\n- एक बार में एक सवाल। अधिकारी सवाल पूछे तो सिर्फ़ ऊपर दी गई जानकारी से जवाब दें; कुछ भी न बनाएँ।\n- Ticket का सिर्फ़ spoken रूप बोलें, अक्षर-अक्षर।\n- यह डेमो सेवा है — ज़रूरत हो तो बताएँ।\n- अधिकारी \"1/2/3\" बोलें या दबाएँ: 1 = काम चालू (in_progress), 2 = दो घंटे बाद याद दिलाएँ (remind_later, 120), 3 = मेरा क्षेत्र नहीं (not_my_area).\n- @||officer_ack|| 403 दे (link पुराना): error_hi बोलें — \"कृपया console पर update करें\"। दोबारा न चलाएँ.\n- दूसरी बार भी fail/timeout: \"अभी सिस्टम में दर्ज नहीं हो पाया, कृपया console पर update कर दें। माफ़ कीजिए।\"",
+        "task": "1. (शुरुआती लाइन बोली जा चुकी है) [Wait for user response]\n2. जवाब को इनमें से एक action में बदलें:\n   - \"काम चल रहा है / टीम भेजी है\" → in_progress\n   - \"देख लिया / मिल गया\" (सिर्फ़ जानकारी ली) → acknowledge\n   - \"हल हो गई / ठीक कर दिया\" → resolved — पक्का करें: \"तो मैं इसे हल हुआ दर्ज कर दूँ? नागरिक से पुष्टि ली जाएगी।\" [Wait for user response]\n   - \"स्टाफ़ नहीं / सामान नहीं / ऊपर से मदद चाहिए\" → need_help\n   - \"बाद में बताता हूँ / meeting में हूँ\" → remind_later (पूछें \"कितनी देर बाद?\"; default 120 मिनट)\n   - \"मेरा क्षेत्र नहीं / गलत अधिकारी\" → not_my_area\n3. remind_later को छोड़कर: \"कोई छोटा नोट जो नागरिक को या आपके दफ़्तर को बताना हो?\" [Wait for user response] (नहीं → नोट खाली)।\n4. @||officer_ack|| चलाएँ।\n5. सफल: \"धन्यवाद जी, दर्ज कर दिया।\" (message_hi मिले तो वही) — step पूरा।\nअगर कोई और व्यक्ति उठाए (गलत नंबर): \"माफ़ कीजिए, गलत नंबर लग गया।\" → step पूरा, tool न चलाएँ।",
+        "tools": [
+          {
+            "tool_name": "officer_ack",
+            "url": "{{SHIKAYAT_API_BASE}}/api/v2/voice/officer-ack",
+            "method": "POST",
+            "description": "Record the officer's spoken action on this overdue complaint (one call per reminder).",
+            "headers": [
+              {
+                "key": "X-Shikayat-Key",
+                "type": "static",
+                "value": "<set at creation>"
+              },
+              {
+                "key": "Content-Type",
+                "type": "static",
+                "value": "application/json"
+              }
+            ],
+            "body": [
+              {
+                "key": "ticket_id",
+                "type": "variable",
+                "value": "custom_args.ticket_id",
+                "data_type": "string",
+                "required": true,
+                "test_value": "SS-MP-261128-7K3QX2"
+              },
+              {
+                "key": "officer_id",
+                "type": "variable",
+                "value": "custom_args.officer_id",
+                "data_type": "string",
+                "required": true,
+                "test_value": "u_1"
+              },
+              {
+                "key": "followup_attempt_id",
+                "type": "variable",
+                "value": "custom_args.followup_attempt_id",
+                "data_type": "string",
+                "required": true,
+                "test_value": "fa_1"
+              },
+              {
+                "key": "action_token",
+                "type": "variable",
+                "value": "custom_args.action_token",
+                "data_type": "string",
+                "required": true,
+                "test_value": "tok"
+              },
+              {
+                "key": "provider_call_id",
+                "type": "variable",
+                "value": "call_data.id",
+                "data_type": "string",
+                "required": true,
+                "test_value": "c_1"
+              },
+              {
+                "key": "action",
+                "type": "dynamic",
+                "description": "One of: acknowledge, in_progress, resolved, need_help, remind_later, not_my_area.",
+                "data_type": "string",
+                "required": true,
+                "test_value": "in_progress"
+              },
+              {
+                "key": "note",
+                "type": "dynamic",
+                "description": "Short note in the officer's words; empty if none.",
+                "data_type": "string",
+                "required": false,
+                "test_value": "team bheji hai"
+              },
+              {
+                "key": "remind_after_minutes",
+                "type": "dynamic",
+                "description": "Only for remind_later: minutes until the next reminder (default 120).",
+                "data_type": "integer",
+                "required": false,
+                "test_value": "120"
+              }
+            ],
+            "response_jq": "{ok: (.error == null), new_status: (.new_status // null), message_hi: (.message_hi // .error.message_hi // null)}",
+            "pre_call_message": "दर्ज कर रही हूँ।"
+          }
+        ],
+        "respond_immediately": false
+      },
+      {
+        "name": "goodbye",
+        "type": "speak_node",
+        "label": "Goodbye",
+        "speak_text": "धन्यवाद जी, नमस्ते।"
+      }
+    ],
+    "edges": [
+      {
+        "source": "reminder",
+        "target": "goodbye",
+        "condition": "The officer's action was recorded (or recording failed and the console line was spoken), or the wrong person answered."
+      },
+      {
+        "source": "goodbye",
+        "target": "end"
+      }
+    ],
+    "validate_only": true
+  },
+  "follow_up_calls": [
+    {
+      "tool": "upsert_analysis_fields",
+      "args": {
+        "agent_id": "<officer_followup_agent_id>",
+        "fields": [
+          {
+            "name": "officer_action",
+            "type": "enum",
+            "label": "Officer action",
+            "values": [
+              "acknowledge",
+              "in_progress",
+              "resolved",
+              "need_help",
+              "remind_later",
+              "not_my_area",
+              "wrong_person",
+              "no_response"
+            ],
+            "description": "The action the officer chose (as sent to officer_ack)."
+          },
+          {
+            "name": "ack_recorded",
+            "type": "boolean",
+            "label": "Ack recorded",
+            "description": "True if the officer_ack tool succeeded."
+          }
+        ]
+      }
+    }
+  ],
+  "manual_steps": [
+    "Before create: replace {{SHIKAYAT_API_BASE}} in every url with the real https tunnel base and '<set at creation>' with the real X-Shikayat-Key (in a local copy only; never commit).",
+    "Dashboard → agent → Webhooks / Event subscriptions: event all_processing_completed → <SHIKAYAT_API_BASE>/api/v2/webhooks/voice/call-events, header X-Shikayat-Webhook-Secret (not settable via the agent builder).",
+    "Dashboard → agent → Language: secondary language en-IN / auto response language (not settable via create_flow_agent).",
+    "Dashboard → node tools: timeout 4000 ms for each API tool if the field is exposed (NodeToolInput has no timeout)."
+  ]
+}

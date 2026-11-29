@@ -27,6 +27,83 @@ English, plus an admin console for reviewing those complaints.
 | 4 | Admin console: PIN sign-in, dashboard, complaint management, priority override, escalation drafts | ✅ Done |
 | 5 | Demo mode, end-to-end tests, container verification, release readiness | ✅ Done, awaiting review |
 | 6 | Accessibility audit and polish | Planned |
+| 7 | National console: states/districts/areas, departments + offices, per-user logins with jurisdiction scope, masked phones, dashboards | ✅ Done (`feat/national-console`) |
+| 8 | Saathi voice line: 4 multi-node agents (Citizen Line, Officer Connect, Officer Follow-up, Citizen Update), voice-tool API, webhook + pull sync | ✅ Agents created; tools wait for a public backend URL |
+| 9 | Follow-up engine, auto-assignment, masked "call citizen" via the voice platform | ✅ Done (outbound off until a from-number is set) |
+| 10 | UI revamp (design system, app shell, ⌘K, officer mobile, citizen app, conversation view, timeline) + UX review fixes | ✅ Done |
+
+## National console and Saathi voice line
+
+Shikayat Saathi grows from a web chat into **one phone number citizens call**. A multi-node voice agent
+hears the problem in Hindi, Hinglish or English, routes it to the right department, asks only for what is
+missing, files the complaint, and later calls back with updates. Officers work the complaints in a national
+console. Everything is still **simulated**: nothing reaches a real department.
+
+```
+Citizen ──call──▶ Voice agent "Citizen Line" (router node → 7 department nodes)
+                     │  API tools (X-Shikayat-Key)            ▲ outbound calls (voice platform API)
+                     ▼                                        │
+              /api/v2/voice/*  ── Shikayat backend ── follow-up engine, masked calls, citizen updates
+                     ▲                                        │
+     post-call webhook / pull sync (transcript, recording)   ▼
+                                         National console /admin (super admin · state · district · officer)
+```
+
+**Departments:** municipal, electricity, water, cyber_fraud (says "call 1930" first), banking, consumer, general.
+**Geography:** state → district → area (LGD-style codes); sample data covers 11 states and ~3,000 complaints.
+
+### Run it
+
+```bash
+make install && make dev          # or: docker compose up --build
+make demo-logins                  # print the logins again (Docker: docker compose exec backend python -m app.demo_accounts)
+```
+
+**The first start fills an empty database by itself** (SQLite file locally, the `sqlite-data` volume in Docker),
+so every new clone looks the same. It loads 11 states with their districts and areas, 7 departments, 141 offices,
+107 officer accounts and about 3,000 simulated complaints from the last 60 days, with assignments, follow-ups and
+deadline breaches. The data is generated with a fixed random seed and timestamps relative to today, so it always
+looks recent. Seeding is idempotent and only ever adds missing rows. The first start takes about 40 s.
+
+It then **prints the demo logins** (email, password, role) in the server console. The passwords are random per
+machine and saved to `backend/data/.demo_accounts` (git-ignored).
+
+Open http://localhost:5173/admin and sign in as `superadmin` (all India), `mp.electricity.admin` (state nodal) or
+`indore.electricity.ravi` (officer: electricity in Vijay Nagar + Palasia only, Hindi mobile view).
+
+### What the console does
+- **Scope:** every list, detail, stat and export goes through one scope filter; out-of-scope complaints are 404.
+- **Phones:** stored encrypted; no console user (super admin included) ever sees a citizen's number.
+- **Overview:** KPIs, India tile map → state → district, department × state heat table, trend, top problems,
+  offices needing attention (live), follow-up effectiveness, latest voice filings. Every number drills into a
+  queue with the same count; filters live in the URL.
+- **Complaint detail:** Hindi original + English summary, call transcript and recording, timeline, notes
+  (internal / for citizen), status, assignment, escalation draft, and **Call citizen**: the voice platform rings the officer,
+  then transfers to the citizen, both seeing only the Shikayat number.
+- **Follow-ups:** acknowledge / first-action / resolve deadlines per department; reminders climb
+  officer → office head → state nodal → super admin by SMS (logged only) and voice calls.
+
+### Voice agents
+Designs, prompts and the exact agent-builder MCP payloads are in `docs/plan/05-voice-agents.md` and `docs/plan/voice-agents/`
+(`gen_flows.py` generates the `*.flow.json`; ids of the created agents are in `created-agents.json`).
+
+| Script | What it does |
+|---|---|
+| `GET /api/v2/voice/routes` (header `X-Shikayat-Key`) | Every route the agents call, which node/tool uses it, param sources, full URLs for this host, webhook settings |
+| `python3 -I docs/plan/voice-agents/repoint_tools.py https://<host>` | Point all 21 agent tools at the hosted backend, publish, verify |
+| `python3 -I docs/plan/voice-agents/subscribe_events.py https://<host>` | Subscribe the agents to `all_processing_completed` → `/api/v2/webhooks/voice/call-events` |
+| `POST /api/admin/calls/sync` (super admin) | Pull finished calls (transcript, recording, analysis) from the voice platform now; also runs every 5 min |
+| `cd backend && uv run python -m app.voice_keys` | Print the voice-tool key and webhook secret to put in the hosted environment |
+
+**Going live:** host the backend at a public https URL → set `PUBLIC_API_BASE`, `SHIKAYAT_VOICE_API_KEY`,
+`VOICE_WEBHOOK_SECRET`, `VOICE_*` → run `repoint_tools.py` and `subscribe_events.py` → attach the inbound number
+to the Citizen Line agent in the voice platform dashboard → place a test call.
+
+### Design docs
+`docs/plan/02-backend-data-and-access.md` (data model, scope, follow-ups, masked calls),
+`03-dashboard-design.md`, `04-departments-and-routing.md` (authorities, SLAs, Hindi questions, scripts),
+`05-voice-agents.md`, `06-api-as-built.md` (endpoints as implemented), `07-ux-review.md` (UX test matrix and spec).
+Screenshots: `docs/screenshots/`.
 
 ## Problem and users
 
@@ -159,6 +236,16 @@ Everything is optional. Copy `.env.example` to `.env` (git-ignored) to override 
 | `AI_PROVIDER` | `mock` | Only `mock` exists |
 | `VITE_API_PROXY_TARGET` | `http://127.0.0.1:8000` | Where the frontend forwards `/api` |
 | `VITE_PORT` | `5173` | Frontend port |
+| `LEGACY_PIN_ENABLED` | `true` | Keep the shared PIN working (acts as super admin) next to per-user logins |
+| `PHONE_ENCRYPTION_KEY` | unset → generated in `backend/data/.phone_key` | AES-GCM key for citizen phone numbers. Losing it makes stored numbers unreadable |
+| `SHIKAYAT_VOICE_API_KEY` | unset → generated | `X-Shikayat-Key` the voice-agent tools send |
+| `VOICE_WEBHOOK_SECRET` | unset → generated | `X-Shikayat-Webhook-Secret` on the voice platform's post-call webhook |
+| `VOICE_API_KEY`, `VOICE_FROM_NUMBER`, `VOICE_*_AGENT_ID` | unset | Outbound voice calls and call sync. Unset = attempts recorded as "not sent" with the reason |
+| `CALL_SYNC_ENABLED`, `CALL_SYNC_INTERVAL_SECONDS` | `true`, `300` | Pull finished calls from the voice platform's API |
+| `PUBLIC_API_BASE` | unset | Public https URL of the hosted backend |
+| `FOLLOWUP_SCHEDULER_ENABLED` | `true` | Background follow-up engine |
+
+See `.env.example`. Generated secrets and demo passwords live in `backend/data/` (git-ignored).
 
 To choose the demo PIN yourself:
 
@@ -696,11 +783,21 @@ backend/
     ai/                provider interface, MockProvider, parsers (amounts, dates, places)
     engine/            state machine, fields and validation, safety, summaries, i18n strings
     seed/              sample complaints; python -m app.seed [--reset [--yes]]
+                       national.py (geo, departments, offices), demo_complaints.py (~3,000), backfill.py
+    auth.py, authz.py  per-user logins, sessions, lockout; the one scope filter
+    phone.py           encrypted citizen phones (hash + last 4 for lookup/display)
+    console_models.py  geo, departments, offices, users, assignments, follow-ups, calls, notifications
+    national/          departments + SLAs, sample geography, spoken Hindi helpers, voice_tools.json
+    routers/           + auth, console (/api/v2), voice (/api/v2/voice, voice platform webhook)
+    services/          + console, stats_v2, routing (assignment), followups, notifier, voice_provider (outbound), call_sync, voice_routes,
+                         call_sync (pull calls), voice_routes, masked_call, voice (agent tools), webhook, geo
   tests/               pytest
 frontend/
   src/
     App.tsx            citizen app
-    admin/             admin console (pages, API client, session, router, tests)
+    console/           national console at /admin (app shell, overview, queue, detail, officer home, settings)
+    ui/                design system components (kit.tsx)
+    admin/             previous PIN console (no longer routed)
     api/               typed citizen API client (mirrors backend schemas)
     components/        composer (mic + text), messages, safety notices, summary, ticket, starters
     hooks/             useSpeechRecognition, useSpeechSynthesis, useConversation
@@ -710,6 +807,8 @@ e2e/
   run.sh               starts throwaway servers and runs the suites
   lib.mjs              browser and API helpers
   tests/               citizen, admin, privacy
+docs/plan/             design docs 02–07, voice agent designs + scripts (voice-agents/)
+docs/screenshots/      console, officer mobile and citizen app
 docker-compose.yml     backend + frontend, sqlite-data volume
 Makefile               all commands above
 ```

@@ -1,0 +1,186 @@
+{
+  "_about": "Input for the agent builder's create_flow_agent (officer-connect). Run first with validate_only=true; flip to false only after human approval. Then run follow_up_calls in order.",
+  "create_flow_agent": {
+    "agent_name": "Shikayat Saathi – Officer Connect",
+    "agent_type": "outbound",
+    "language": "hi-IN",
+    "voice_id": null,
+    "custom_variables": [
+      "call_bridge_id",
+      "ticket_id",
+      "ticket_id_spoken",
+      "complaint_brief_hi",
+      "citizen_name",
+      "citizen_number",
+      "action_token"
+    ],
+    "description": "Masked call: briefs the officer, then transfers to the citizen ({{citizen_number}} never spoken).",
+    "entry": "brief",
+    "nodes": [
+      {
+        "name": "brief",
+        "type": "agent_node",
+        "label": "Brief Officer",
+        "description": "Briefs the officer on the ticket and asks permission to connect to the citizen.",
+        "intro_message": "नमस्ते {{callee_name}} जी, शिकायत साथी से बोल रही हूँ। शिकायत {{ticket_id_spoken}} के लिए आपने नागरिक से बात करने को कहा था। मामला: {{complaint_brief_hi}}। क्या मैं आपको अभी {{citizen_name}} जी से जोड़ दूँ?",
+        "introduction": "आप 'शिकायत साथी' की कॉल-कनेक्ट सहायक हैं। आपने अधिकारी को कॉल किया है ताकि उन्हें शिकायत करने वाले नागरिक से जोड़ा जा सके। दोनों तरफ़ सिर्फ़ शिकायत साथी का नंबर दिखता है। इस step का काम: अधिकारी की हाँ/ना/बाद में लेना।",
+        "response_guidelines": "- छोटे, साफ़, सम्मान वाले वाक्य; \"जी\" लगाएँ। अधिकारी हिंदी/English जिसमें बोले उसी में।\n- एक बार में एक सवाल। अधिकारी सवाल पूछे तो सिर्फ़ ऊपर दी गई जानकारी से जवाब दें; कुछ भी न बनाएँ।\n- Ticket का सिर्फ़ spoken रूप बोलें, अक्षर-अक्षर।\n- यह डेमो सेवा है — ज़रूरत हो तो बताएँ।\n- नागरिक का फ़ोन नंबर आपके पास नहीं है और आप उसे कभी नहीं बोलेंगी/माँगेंगी। अधिकारी नंबर माँगे: \"नंबर गोपनीय रहता है, इसलिए मैं सीधे जोड़ती हूँ।\"\n- कॉल रिकॉर्ड के बारे में पूछें तो: \"नागरिक की सहमति के बिना रिकॉर्डिंग नहीं होती।\"",
+        "task": "1. (शुरुआती लाइन बोली जा चुकी है) [Wait for user response]\n2. \"हाँ / जोड़ो\" → बोलें \"ठीक है, जोड़ रही हूँ, लाइन पर रहिए।\" — step पूरा (connect)।\n3. \"अभी नहीं / बिज़ी हूँ / बाद में\" → step पूरा (बाद में)।\n4. \"यह मेरा केस नहीं / गलत व्यक्ति\" → step पूरा (बाद में वाले step में दर्ज होगा)।\n5. अधिकारी शिकायत के बारे में पूछे → सिर्फ़ ऊपर वाली जानकारी दोहराएँ, फिर फिर से पूछें \"जोड़ दूँ?\"।",
+        "tools": [],
+        "respond_immediately": false
+      },
+      {
+        "name": "connect_citizen",
+        "type": "transfer_node",
+        "label": "Connect Citizen",
+        "description": "Transfers to the citizen; destination is the custom variable, never spoken.",
+        "transfer_to": "{{citizen_number}}",
+        "transfer_pre_say": "जोड़ रही हूँ। नागरिक को भी शिकायत साथी का ही नंबर दिखेगा।"
+      },
+      {
+        "name": "officer_later",
+        "type": "agent_node",
+        "label": "Officer Busy",
+        "description": "Officer busy/declined/wrong person: asks when to retry and logs the outcome.",
+        "introduction": "आप 'शिकायत साथी' की कॉल-कनेक्ट सहायक हैं। अधिकारी अभी नागरिक से नहीं जुड़ना चाहते; इस step का काम: वजह और दोबारा कॉल का समय दर्ज करना।",
+        "response_guidelines": "- छोटे, साफ़, सम्मान वाले वाक्य; \"जी\" लगाएँ। अधिकारी हिंदी/English जिसमें बोले उसी में।\n- एक बार में एक सवाल। अधिकारी सवाल पूछे तो सिर्फ़ ऊपर दी गई जानकारी से जवाब दें; कुछ भी न बनाएँ।\n- Ticket का सिर्फ़ spoken रूप बोलें, अक्षर-अक्षर।\n- यह डेमो सेवा है — ज़रूरत हो तो बताएँ।\n- @||log_bridge_outcome|| fail हो: \"ठीक है, मैं आपकी बात नोट कर रही हूँ।\" — दोबारा एक बार चलाएँ, फिर आगे बढ़ें।",
+        "task": "1. बिज़ी हों: \"कोई बात नहीं। कितनी देर बाद दोबारा कॉल करूँ — आधे घंटे, एक घंटे, या आज शाम?\" [Wait for user response]\n   गलत व्यक्ति/मेरा केस नहीं: \"समझ गई, क्या आप बता सकते हैं यह किसका केस है?\" [Wait for user response]\n2. @||log_bridge_outcome|| चलाएँ (outcome + callback_after_minutes + note)।\n3. \"ठीक है, मैं <समय> बाद फिर कॉल करूँगी। धन्यवाद।\" — step पूरा।",
+        "tools": [
+          {
+            "tool_name": "log_bridge_outcome",
+            "url": "{{SHIKAYAT_API_BASE}}/api/v2/voice/bridge-outcome",
+            "method": "POST",
+            "description": "Record why the officer could not be connected now and when to call again.",
+            "headers": [
+              {
+                "key": "X-Shikayat-Key",
+                "type": "static",
+                "value": "<set at creation>"
+              },
+              {
+                "key": "Content-Type",
+                "type": "static",
+                "value": "application/json"
+              }
+            ],
+            "body": [
+              {
+                "key": "call_bridge_id",
+                "type": "variable",
+                "value": "custom_args.call_bridge_id",
+                "data_type": "string",
+                "required": true,
+                "test_value": "br_1"
+              },
+              {
+                "key": "action_token",
+                "type": "variable",
+                "value": "custom_args.action_token",
+                "data_type": "string",
+                "required": true,
+                "test_value": "tok"
+              },
+              {
+                "key": "provider_call_id",
+                "type": "variable",
+                "value": "call_data.id",
+                "data_type": "string",
+                "required": true,
+                "test_value": "c_1"
+              },
+              {
+                "key": "outcome",
+                "type": "dynamic",
+                "description": "One of: officer_busy, officer_declined, wrong_officer.",
+                "data_type": "string",
+                "required": true,
+                "test_value": "officer_busy"
+              },
+              {
+                "key": "callback_after_minutes",
+                "type": "dynamic",
+                "description": "Minutes until the officer wants the retry (30, 60, 180…). Empty if not given.",
+                "data_type": "integer",
+                "required": false,
+                "test_value": "60"
+              },
+              {
+                "key": "note",
+                "type": "dynamic",
+                "description": "Officer's reason or the right officer's name, in their words. Empty if none.",
+                "data_type": "string",
+                "required": false,
+                "test_value": "meeting mein hoon"
+              }
+            ],
+            "response_jq": "{ok: (.error == null), retry_at_spoken_hi: (.retry_at_spoken_hi // null), error_hi: (.error.message_hi // null)}",
+            "pre_call_message": "नोट कर रही हूँ।"
+          }
+        ]
+      },
+      {
+        "name": "goodbye",
+        "type": "speak_node",
+        "label": "Goodbye",
+        "speak_text": "धन्यवाद जी। शिकायत साथी।"
+      }
+    ],
+    "edges": [
+      {
+        "source": "brief",
+        "target": "connect_citizen",
+        "condition": "The officer agreed to be connected now ('haan', 'jodo', 'connect karo', 'yes')."
+      },
+      {
+        "source": "brief",
+        "target": "officer_later",
+        "condition": "The officer is busy, asks to be called later, declines, or says it is not their case / wrong person."
+      },
+      {
+        "source": "officer_later",
+        "target": "goodbye",
+        "condition": "The outcome was logged (or logging failed twice) and the retry time was confirmed."
+      },
+      {
+        "source": "goodbye",
+        "target": "end"
+      }
+    ],
+    "validate_only": true
+  },
+  "follow_up_calls": [
+    {
+      "tool": "upsert_analysis_fields",
+      "args": {
+        "agent_id": "<officer_connect_agent_id>",
+        "fields": [
+          {
+            "name": "officer_response",
+            "type": "enum",
+            "label": "Officer response",
+            "values": [
+              "connected",
+              "busy_call_later",
+              "declined",
+              "wrong_officer",
+              "no_response"
+            ],
+            "description": "What the officer chose."
+          },
+          {
+            "name": "callback_after_minutes",
+            "type": "integer",
+            "label": "Retry after (min)",
+            "description": "Minutes the officer asked to wait before the retry; omit if not asked."
+          }
+        ]
+      }
+    }
+  ],
+  "manual_steps": [
+    "Before create: replace {{SHIKAYAT_API_BASE}} in every url with the real https tunnel base and '<set at creation>' with the real X-Shikayat-Key (in a local copy only; never commit).",
+    "Dashboard → agent → Webhooks / Event subscriptions: event all_processing_completed → <SHIKAYAT_API_BASE>/api/v2/webhooks/voice/call-events, header X-Shikayat-Webhook-Secret (not settable via the agent builder).",
+    "Dashboard → agent → Language: secondary language en-IN / auto response language (not settable via create_flow_agent).",
+    "Dashboard → node tools: timeout 4000 ms for each API tool if the field is exposed (NodeToolInput has no timeout)."
+  ]
+}
