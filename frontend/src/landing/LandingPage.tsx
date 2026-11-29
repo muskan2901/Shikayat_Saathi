@@ -6,24 +6,29 @@ import {
   BellRing,
   Building2,
   ChevronsUp,
+  Construction,
   CircleHelp,
   Clock,
   Droplets,
   ExternalLink,
   EyeOff,
   FileAudio,
+  Hourglass,
   Landmark,
   Languages,
   Lock,
   LogIn,
   MessageSquareText,
+  PackageX,
   Phone,
   PhoneCall,
   PhoneIncoming,
+  Repeat,
   Route,
+  SearchX,
   ShieldAlert,
-  ShoppingBag,
   SlidersHorizontal,
+  Smartphone,
   Ticket,
   Zap,
   type LucideIcon,
@@ -56,10 +61,10 @@ export default function LandingPage() {
       <main id="main">
         <Hero />
         <Problem />
+        <Everyday />
         <HowItWorks />
         <Citizens />
         <Departments />
-        <Covered />
         <FinalCall />
       </main>
       <Footer />
@@ -120,6 +125,9 @@ function Hero() {
           </h1>
           <p lang="hi" className="mt-4 text-xl text-brand-100 sm:text-2xl">
             हर शिकायत के लिए एक नंबर। आपकी भाषा में।
+          </p>
+          <p className="mt-5 max-w-xl text-lg text-brand-100">
+            A broken road, no water, a power cut, a UPI scam, a refund that never came: call one number, say it your way, and it reaches the office that can fix it.
           </p>
 
           <a
@@ -195,15 +203,38 @@ const STATS: { value: string; unit: string; text: string; source: string; href?:
   },
 ];
 
+const LOOP: { icon: LucideIcon; text: string }[] = [
+  { icon: Construction, text: "Something breaks" },
+  { icon: SearchX, text: "No idea where to complain" },
+  { icon: Hourglass, text: "So people let it be" },
+  { icon: EyeOff, text: "The government never knows" },
+  { icon: Repeat, text: "Nothing gets fixed" },
+];
+
 function Problem() {
   return (
     <section aria-labelledby="problem-title" className="py-16 sm:py-24">
       <div className={wrap}>
         <p className={eyebrow}>The problem</p>
         <h2 id="problem-title" className={h2}>
-          Too many helplines. Too many portals. <span className="text-ink-faint">Complaints go silent.</span>
+          Problems go silent. <span className="text-ink-faint">So nothing gets fixed.</span>
         </h2>
-        <ul className="mt-10 grid gap-4 md:grid-cols-3">
+        <ol aria-label="Why everyday problems never get fixed" className="mt-10 grid gap-2 sm:grid-cols-5 sm:gap-3">
+          {LOOP.map((l, i) => (
+            <li key={l.text} className="relative flex items-center gap-3 rounded-card bg-surface px-4 py-3 shadow-card ring-1 ring-line sm:flex-col sm:gap-2 sm:px-3 sm:py-5 sm:text-center">
+              <span className={cx("grid size-10 shrink-0 place-items-center rounded-xl", i === LOOP.length - 1 ? "bg-danger-bg text-vermilion" : "bg-brand-50 text-brand-700")}>
+                <l.icon aria-hidden="true" className="size-5" />
+              </span>
+              <span className={cx("font-semibold leading-snug", i === LOOP.length - 1 && "text-vermilion-dark")}>{l.text}</span>
+              {i < LOOP.length - 1 && (
+                <ArrowRight aria-hidden="true" className="absolute -right-3 top-1/2 z-10 hidden size-4 -translate-y-1/2 rounded-full bg-canvas text-ink-faint sm:block" />
+              )}
+            </li>
+          ))}
+        </ol>
+        <p className="mt-3 text-sm text-ink-soft">…and the next person faces the same problem.</p>
+        <p className="mt-12 text-xl font-semibold text-ink sm:text-2xl">Too many helplines, too many portals, and a phone in almost every home.</p>
+        <ul className="mt-6 grid gap-4 md:grid-cols-3">
           {STATS.map((s) => (
             <li key={s.value} className="flex flex-col rounded-card bg-surface p-6 shadow-card ring-1 ring-line">
               <p className="text-5xl font-bold tracking-tight text-brand-800 sm:text-6xl">
@@ -243,7 +274,7 @@ const STEPS: { icon: LucideIcon; title: string; text: string }[] = [
 
 function HowItWorks() {
   return (
-    <section id="how" aria-labelledby="how-title" className="scroll-mt-16 bg-surface py-16 ring-1 ring-line sm:py-24">
+    <section id="how" aria-labelledby="how-title" className="scroll-mt-16 py-16 sm:py-24">
       <div className={wrap}>
         <p className={eyebrow}>How it works</p>
         <h2 id="how-title" className={h2}>
@@ -255,7 +286,7 @@ function HowItWorks() {
               {i < STEPS.length - 1 && <span aria-hidden="true" className="absolute left-7 top-14 h-[calc(100%-1rem)] w-px bg-brand-200 sm:hidden lg:left-14 lg:top-7 lg:block lg:h-px lg:w-[calc(100%-3rem)]" />}
               <span className="relative grid size-14 shrink-0 place-items-center rounded-2xl bg-brand-700 text-white shadow-raised">
                 <s.icon aria-hidden="true" className="size-7" />
-                <span className="absolute -right-1.5 -top-1.5 grid size-6 place-items-center rounded-full bg-accent-500 text-xs font-bold text-brand-950 ring-2 ring-white">{i + 1}</span>
+                <span className="absolute -right-1.5 -top-1.5 grid size-6 place-items-center rounded-full bg-accent-500 text-xs font-bold text-brand-950 ring-2 ring-canvas">{i + 1}</span>
               </span>
               <div className="lg:mt-5">
                 <h3 className="text-xl font-bold">{s.title}</h3>
@@ -290,7 +321,7 @@ const CITIZEN: { icon: LucideIcon; title: string; text: string }[] = [
 
 function Citizens() {
   return (
-    <section aria-labelledby="citizens-title" className="py-16 sm:py-24">
+    <section aria-labelledby="citizens-title" className="bg-surface py-16 ring-1 ring-line sm:py-24">
       <div className={wrap}>
         <p className={eyebrow}>For citizens</p>
         <h2 id="citizens-title" className={h2}>
@@ -298,7 +329,7 @@ function Citizens() {
         </h2>
         <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {CITIZEN.map((c) => (
-            <li key={c.title} className="rounded-card bg-surface p-6 shadow-card ring-1 ring-line">
+            <li key={c.title} className="rounded-card bg-canvas p-6 shadow-card ring-1 ring-line">
               <span className="grid size-12 place-items-center rounded-xl bg-accent-50 text-accent-700 ring-1 ring-accent-200">
                 <c.icon aria-hidden="true" className="size-6" />
               </span>
@@ -378,35 +409,51 @@ function Departments() {
 
 // ---------------------------------------------------------------- 6. Covered
 
-// Mirrors backend/app/national/departments.py (codes municipal … general).
-const COVERED: { icon: LucideIcon; en: string; hi: string }[] = [
-  { icon: Building2, en: "Municipal", hi: "नगर निगम" },
-  { icon: Zap, en: "Electricity", hi: "बिजली" },
-  { icon: Droplets, en: "Water supply", hi: "पानी" },
-  { icon: ShieldAlert, en: "Cyber fraud", hi: "साइबर ठगी" },
-  { icon: Landmark, en: "Banking", hi: "बैंक" },
-  { icon: ShoppingBag, en: "Consumer", hi: "उपभोक्ता" },
-  { icon: CircleHelp, en: "General", hi: "अन्य विभाग" },
+// Everyday problems, each mapped to one of the 7 departments in backend/app/national/departments.py.
+const EVERYDAY: { icon: LucideIcon; problem: string; dept: string; hi: string; note?: string }[] = [
+  { icon: Building2, problem: "Pothole, garbage, open drain", dept: "Municipal", hi: "नगर निगम" },
+  { icon: Droplets, problem: "No water, or dirty water", dept: "Water supply", hi: "पानी" },
+  { icon: Zap, problem: "Power cut or a wrong bill", dept: "Electricity", hi: "बिजली" },
+  { icon: Smartphone, problem: "UPI or phone scam", dept: "Cyber fraud", hi: "साइबर ठगी", note: "1930 first" },
+  { icon: Landmark, problem: "Bank charges or a failed refund", dept: "Banking", hi: "बैंक" },
+  { icon: PackageX, problem: "Faulty product, no refund", dept: "Consumer", hi: "उपभोक्ता" },
+  { icon: CircleHelp, problem: "Anything else", dept: "General", hi: "अन्य विभाग" },
 ];
 
-function Covered() {
+function Everyday() {
   return (
-    <section aria-labelledby="covered-title" className="py-16 sm:py-24">
+    <section aria-labelledby="everyday-title" className="bg-surface py-16 ring-1 ring-line sm:py-24">
       <div className={wrap}>
-        <p className={eyebrow}>Departments covered</p>
-        <h2 id="covered-title" className={h2}>
-          Seven departments. One number.
+        <p className={eyebrow}>7 departments covered</p>
+        <h2 id="everyday-title" className={h2}>
+          Not just street lights.
         </h2>
-        <ul className="mt-10 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
-          {COVERED.map((d) => (
-            <li key={d.en} className="flex flex-col items-center gap-2 rounded-card bg-surface px-3 py-6 text-center shadow-card ring-1 ring-line">
-              <d.icon aria-hidden="true" className="size-8 text-brand-700" />
-              <span className="font-semibold">{d.en}</span>
-              <span lang="hi" className="text-sm text-ink-soft">
-                {d.hi}
+        <ul className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {EVERYDAY.map((d) => (
+            <li key={d.dept} className="flex items-center gap-4 rounded-card bg-canvas p-4 shadow-card ring-1 ring-line sm:flex-col sm:items-start sm:gap-3 sm:p-5">
+              <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-700">
+                <d.icon aria-hidden="true" className="size-6" />
               </span>
+              <div className="min-w-0">
+                <p className="text-lg font-semibold leading-snug">{d.problem}</p>
+                <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-soft">
+                  <span>
+                    {d.dept} · <span lang="hi">{d.hi}</span>
+                  </span>
+                  {d.note && (
+                    <a href="tel:1930" className="rounded-full bg-danger-bg px-2 py-px text-xs font-semibold text-vermilion-dark ring-1 ring-inset ring-red-200 hover:underline">
+                      {d.note}
+                    </a>
+                  )}
+                </p>
+              </div>
             </li>
           ))}
+          <li className="flex items-center rounded-card bg-brand-800 p-5 text-white shadow-raised">
+            <p className="text-lg font-semibold leading-snug">
+              One number turns silent problems into <span className="text-accent-400">data the government can act on.</span>
+            </p>
+          </li>
         </ul>
       </div>
     </section>
