@@ -29,6 +29,8 @@ services:
       interval: 10s
       timeout: 3s
       retries: 5
+      # First start seeds ~3,000 sample complaints (about 40 s); don't count that time as unhealthy.
+      start_period: 180s
 
   frontend:
     build: ./frontend

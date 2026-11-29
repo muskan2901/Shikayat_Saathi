@@ -17,6 +17,8 @@ export default defineConfig(({ mode }) => {
     plugins: [react(), tailwindcss()],
     server: { host: true, port, strictPort: true, proxy },
     // `vite preview` serves the production build with the same API proxy (used by the E2E tests).
-    preview: { host: "127.0.0.1", port, strictPort: true, proxy },
+    // allowedHosts: the Docker image serves this build, so it must answer on any hostname (container name, LAN IP,
+    // a hosted domain), not only localhost.
+    preview: { host: "127.0.0.1", port, strictPort: true, proxy, allowedHosts: true },
   };
 });
