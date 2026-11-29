@@ -8,7 +8,7 @@ import type { Me, Scope } from "./api/types";
 import { departmentName, useConsole } from "./context";
 import { useI18n } from "./lib/i18n";
 import { Link, navFor, type Route } from "./router";
-import { Avatar, BrandMark, cx, Segmented, Tricolour } from "../ui/kit";
+import { Avatar, BrandMark, cx, Segmented } from "../ui/kit";
 
 export { Tricolour } from "../ui/kit";
 
@@ -201,11 +201,10 @@ export function ConsoleLayout({ route, search, children }: { route: Route; searc
       <a href="#console-main" className="fixed left-3 -top-24 z-[60] inline-flex min-h-11 items-center rounded-lg bg-white px-4 font-semibold shadow-pop focus:top-3">
         {t("nav.skip")}
       </a>
-      <Tricolour className="fixed inset-x-0 top-0 z-40 h-[3px]" />
 
       {/* Desktop / tablet sidebar */}
-      <aside className={cx("relative z-30 hidden shrink-0 self-stretch border-r border-line bg-white pt-[3px] transition-[width] duration-200 md:block", collapsed ? "w-[72px]" : "w-64")}>
-       <div className="sticky top-[3px] flex h-[calc(100dvh-3px)] flex-col">
+      <aside className={cx("relative z-30 hidden shrink-0 self-stretch border-r border-line bg-white transition-[width] duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)] md:block", collapsed ? "w-[72px]" : "w-64")}>
+       <div className="sticky top-0 flex h-dvh flex-col">
         <div className={cx("flex h-14 shrink-0 items-center gap-2.5 border-b border-line", collapsed ? "justify-center px-2" : "px-4")}>
           <BrandMark className="size-8 shrink-0" />
           {!collapsed && (
@@ -227,13 +226,13 @@ export function ConsoleLayout({ route, search, children }: { route: Route; searc
                     aria-current={active ? "page" : undefined}
                     title={collapsed ? t(n.label) : undefined}
                     className={cx(
-                      "group relative flex min-h-10 items-center gap-3 rounded-lg text-sm font-semibold transition-colors",
+                      "group relative flex min-h-10 items-center gap-3 rounded-lg text-sm font-semibold transition-[background-color,color,transform] duration-200 active:scale-[0.98]",
                       collapsed ? "justify-center px-0" : "px-3",
                       active ? "bg-brand-50 text-brand-800" : "text-ink-soft hover:bg-slate-100 hover:text-ink",
                     )}
                   >
-                    {active && <span aria-hidden="true" className="absolute -left-3 top-2 bottom-2 w-1 rounded-r-full bg-brand-700" />}
-                    <Icon aria-hidden="true" className={cx("size-[18px] shrink-0", active ? "text-brand-700" : "text-ink-faint group-hover:text-ink-soft")} />
+                    {active && <span aria-hidden="true" className="absolute -left-3 top-2 bottom-2 w-1 origin-center animate-[nav-mark_320ms_cubic-bezier(0.2,0.8,0.2,1)_both] rounded-r-full bg-brand-700" />}
+                    <Icon aria-hidden="true" className={cx("size-[18px] shrink-0 transition-transform duration-300 group-hover:scale-110", active ? "text-brand-700" : "text-ink-faint group-hover:text-ink-soft")} />
                     <span className={collapsed ? "sr-only" : "truncate"}>{t(n.label)}</span>
                   </Link>
                 </li>
@@ -271,8 +270,8 @@ export function ConsoleLayout({ route, search, children }: { route: Route; searc
        </div>
       </aside>
 
-      <div className="flex min-h-dvh min-w-0 flex-1 flex-col pt-[3px]">
-        <header className="sticky top-[3px] z-30 flex h-14 items-center gap-2 border-b border-line bg-white/90 px-3 backdrop-blur-md sm:gap-3 md:px-6">
+      <div className="flex min-h-dvh min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-line bg-white/90 px-3 backdrop-blur-md sm:gap-3 md:px-6">
           <span className="flex items-center gap-2 md:hidden">
             <BrandMark className="size-8" />
             <span className="sr-only">{t("app.name")}</span>
@@ -326,7 +325,10 @@ export function ConsoleLayout({ route, search, children }: { route: Route; searc
           </p>
         </div>
         <main id="console-main" className="mx-auto w-full max-w-[1440px] flex-1 px-3 pt-5 pb-28 sm:px-4 md:px-6 md:pb-10 lg:px-8">
-          {children}
+          {/* Re-keyed per page, so each navigation fades and lifts the new page in. */}
+          <div key={JSON.stringify(route)} className="animate-page-in">
+            {children}
+          </div>
         </main>
       </div>
 

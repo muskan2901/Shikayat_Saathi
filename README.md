@@ -4,6 +4,8 @@
 Hinglish or English, and an AI voice agent files it with the right department and officer, then follows up
 until it is resolved.
 
+**Live demo:** https://shikayat-saathi-seven.vercel.app (console: `/admin`, click **Try a demo account**)
+
 Potholes, no water, uncollected garbage, a wrong electricity bill, a UPI scam, a refund that never came:
 most people don't know where to complain, so they let it be, and the government never finds out.
 Shikayat Saathi turns those silent problems into tracked tickets.

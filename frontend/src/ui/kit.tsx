@@ -130,7 +130,7 @@ export function Card({ title, description, icon: Icon, actions, children, classN
   const auto = useId();
   const hid = id ?? (title ? auto : undefined);
   return (
-    <As className={cx("min-w-0 rounded-card bg-surface shadow-card ring-1 ring-line", className)} aria-labelledby={As === "section" ? hid : undefined}>
+    <As className={cx("min-w-0 rounded-card bg-surface shadow-card ring-1 ring-line transition-shadow duration-300 hover:shadow-raised", className)} aria-labelledby={As === "section" ? hid : undefined}>
       {(title || actions) && (
         <div className={cx("flex flex-wrap items-start justify-between gap-x-3 gap-y-2", padded ? "px-4 pt-4 sm:px-5" : "px-4 pt-4", "pb-3")}>
           <div className="flex min-w-0 items-start gap-2.5">
@@ -163,7 +163,7 @@ export function PageHeader({ title, eyebrow, description, actions, className }: 
     <div className={cx("mb-5 flex flex-wrap items-end justify-between gap-x-4 gap-y-3", className)}>
       <div className="min-w-0">
         {eyebrow && <div className="mb-1 text-[13px] font-medium text-ink-soft">{eyebrow}</div>}
-        <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-[26px] sm:leading-8">{title}</h1>
+        <h1 className="text-[26px] font-medium leading-8 tracking-[-0.025em] text-ink sm:text-[32px] sm:leading-10">{title}</h1>
         {description && <div className="mt-1 text-sm text-ink-soft">{description}</div>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}

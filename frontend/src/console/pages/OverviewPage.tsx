@@ -87,7 +87,7 @@ function Kpis({ s, f }: { s: StatsSummary; f: Filters }) {
     { label: "Resolution rate", icon: CircleCheck, value: formatPct(s.resolution_rate.value), sub: s.resolution_rate.rejection_rate != null ? `Rejected ${formatPct(s.resolution_rate.rejection_rate)}` : null, delta: <Delta value={s.resolution_rate.value} prev={s.resolution_rate.prev} kind="pp" better="higher" />, spark: s.resolution_rate.spark, to: toQueue(f, { status: ["resolved", "closed"] }), hint: "Of complaints filed in the period" },
   ];
   return (
-    <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+    <ul className="stagger-in grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
       {tiles.map((t) => {
         const Icon = t.icon;
         return (
@@ -96,7 +96,7 @@ function Kpis({ s, f }: { s: StatsSummary; f: Filters }) {
               to={t.to}
               anchor={t.anchor}
               title={t.hint}
-              className="group relative flex h-full flex-col gap-2 overflow-hidden rounded-card bg-white p-4 shadow-card ring-1 ring-line transition-[box-shadow,transform] duration-150 hover:-translate-y-px hover:shadow-raised hover:ring-brand-200"
+              className="group relative flex h-full flex-col gap-2 overflow-hidden rounded-card bg-white p-4 shadow-card ring-1 ring-line transition-[box-shadow,transform] duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:-translate-y-1 hover:shadow-pop hover:ring-brand-200"
             >
               {t.alert && <span aria-hidden="true" className="absolute inset-x-0 top-0 h-0.5 bg-vermilion" />}
               <span className="flex items-start justify-between gap-2">

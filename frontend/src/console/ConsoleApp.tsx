@@ -96,6 +96,13 @@ export default function ConsoleApp({ authApi = realAuthApi, createApi = createCo
   const [departments, setDepartments] = useState<Department[]>([]);
   const { path, search } = useLocation();
 
+  // Console look (matches the landing page): neutral palette + grotesk type, scoped via a class on <html>
+  // so dialogs and menus rendered outside the layout pick it up too. See .console-theme in index.css.
+  useEffect(() => {
+    document.documentElement.classList.add("console-theme");
+    return () => document.documentElement.classList.remove("console-theme");
+  }, []);
+
   // Restore an existing session: the cookie (or a PIN held in this tab) decides, not local state.
   const restore = useCallback(async () => {
     setChecking(true);

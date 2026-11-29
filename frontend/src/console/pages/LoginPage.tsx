@@ -3,7 +3,7 @@ import { ApiError, loginMe, type authApi as AuthApi, type AuthMode } from "../ap
 import type { AuthConfig, Me } from "../api/types";
 import { useI18n } from "../lib/i18n";
 import { btn, errorText } from "../ui/primitives";
-import { BrandMark, button, field, Segmented, Tricolour } from "../../ui/kit";
+import { BrandMark, button, field, Segmented } from "../../ui/kit";
 import { CircleAlert, FlaskConical, Info, KeyRound, LifeBuoy, LoaderCircle, LogIn, Mic, ShieldCheck, Timer } from "lucide-react";
 
 export type SignedOutReason = "manual" | "expired";
@@ -125,7 +125,6 @@ export function LoginPage({ authApi, reason, onSignedIn }: Props) {
 
   return (
     <div className="flex min-h-dvh flex-col bg-white lg:flex-row">
-      <Tricolour className="fixed inset-x-0 top-0 z-10 h-[3px]" />
       {/* Brand panel */}
       <aside className="relative overflow-hidden bg-brand-950 px-6 pt-8 pb-7 text-white lg:flex lg:w-[46%] lg:max-w-[720px] lg:flex-col lg:p-12">
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-[0.5] [background-image:radial-gradient(circle_at_20%_10%,rgb(74_102_187/0.55),transparent_45%),radial-gradient(circle_at_85%_90%,rgb(245_138_31/0.28),transparent_40%)]" />

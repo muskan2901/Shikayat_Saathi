@@ -8,7 +8,7 @@ import { SimulatedBanner } from "./components/SimulatedBanner";
 import { useConversation } from "./hooks/useConversation";
 import { useSpeechSynthesis } from "./hooks/useSpeechSynthesis";
 import { LANGUAGES, speechLang, ui } from "./i18n/ui";
-import { BrandMark, Tricolour } from "./ui/kit";
+import { BrandMark } from "./ui/kit";
 import { Lock, Plus, RotateCw, ShieldCheck, Volume2, VolumeX } from "lucide-react";
 
 const LANG_KEY = "shikayat-saathi.language";
@@ -101,7 +101,6 @@ export default function App() {
 
   return (
     <div className="flex min-h-dvh flex-col bg-canvas bg-[radial-gradient(ellipse_80%_40%_at_50%_0%,rgb(199_210_240/0.55),transparent)]">
-      <Tricolour />
       <SimulatedBanner />
 
       <header className="px-4 pt-4 pb-2">
