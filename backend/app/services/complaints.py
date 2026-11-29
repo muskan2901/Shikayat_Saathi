@@ -3,16 +3,14 @@
 from collections.abc import Sequence
 from datetime import datetime
 
-from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, col, func, or_, select
 
+from app.authz import Principal, scope_clause
 from app.domain import Category, Priority, PrioritySource, Status, as_utc, can_transition, utcnow
 from app.models import Complaint, PriorityEvent, StatusEvent
 from app.schemas import ComplaintCreate
-from app.services.priority import compute_priority
-from app.services.tickets import next_ticket_id
-
-_TICKET_RETRIES = 5
+from app.national.departments import CATEGORY_TO_DEPARTMENT
+from app.services import followups, geo, intake
 
 
 class ComplaintNotFoundError(Exception):
@@ -36,50 +34,29 @@ def create_complaint(
     created_by: str = "citizen",
     conversation_id: str | None = None,
 ) -> Complaint:
-    created = as_utc(created_at) if created_at else utcnow()
-    priority = compute_priority(
-        data.category, data.description, data.subcategory, data.incident_at, reported_at=created
+    """Web form / web conversation / legacy seed path. Keeps the SIM-SS ticket format and the original
+    priority rules; adds department, best-effort geography, routing, deadlines, encrypted phone."""
+    state, district, area = geo.best_codes(session, " ".join(p for p in (data.location, data.ward) if p))
+    complaint = intake.create_record(
+        session,
+        intake.Intake(
+            department_code=CATEGORY_TO_DEPARTMENT[data.category.value], category=data.category,
+            subcategory=data.subcategory, description=data.description, citizen_name=data.citizen_name,
+            phone=data.phone, location_text=data.location, ward=data.ward, state_code=state,
+            district_code=district, area_code=area, language=data.language, incident_at=data.incident_at,
+            source="web", legacy_priority_rules=True,
+        ),
+        created_at=created_at, seed_key=seed_key, created_by=created_by, conversation_id=conversation_id,
     )
-
-    for attempt in range(_TICKET_RETRIES):
-        complaint = Complaint(
-            **data.model_dump(),
-            ticket_id=next_ticket_id(session, created),
-            priority=priority,
-            priority_source=PrioritySource.RULES,
-            status=Status.NEW,
-            seed_key=seed_key,
-            conversation_id=conversation_id,
-            created_at=created,
-            updated_at=created,
-        )
-        session.add(complaint)
-        try:
-            session.flush()
-        except IntegrityError:
-            session.rollback()
-            if attempt == _TICKET_RETRIES - 1:
-                raise
-            continue
-        session.add(
-            StatusEvent(
-                complaint_id=complaint.id,  # type: ignore[arg-type]
-                old_status=None,
-                new_status=Status.NEW,
-                note="Simulated complaint created",
-                changed_at=created,
-                changed_by=created_by,
-            )
-        )
-        session.commit()
-        session.refresh(complaint)
-        return complaint
-    raise RuntimeError("unreachable")
+    session.commit()
+    session.refresh(complaint)
+    return complaint
 
 
 def list_complaints(
     session: Session,
     *,
+    principal: Principal | None = None,
     category: Category | None = None,
     status: Status | None = None,
     priority: Priority | None = None,
@@ -113,6 +90,9 @@ def list_complaints(
             )
         )
 
+    scope = scope_clause(principal) if principal is not None else None
+    if scope is not None:
+        filters.append(scope)
     total = session.exec(select(func.count()).select_from(Complaint).where(*filters)).one()
     items = session.exec(
         select(Complaint)
@@ -124,9 +104,9 @@ def list_complaints(
     return items, total
 
 
-def get_complaint(session: Session, complaint_id: int) -> Complaint:
+def get_complaint(session: Session, complaint_id: int, *, principal: Principal | None = None) -> Complaint:
     complaint = session.get(Complaint, complaint_id)
-    if complaint is None:
+    if complaint is None or (principal is not None and not principal.covers(complaint)):
         raise ComplaintNotFoundError(complaint_id)
     return complaint
 
@@ -139,6 +119,10 @@ def update_status(
     note: str | None = None,
     changed_by: str = "admin",
     at: datetime | None = None,
+    actor_user_id: str | None = None,
+    actor_kind: str | None = "user",
+    citizen_visible: bool | None = None,
+    close_followups: bool = True,
 ) -> Complaint:
     complaint = get_complaint(session, complaint_id)
     old_status = complaint.status
@@ -146,6 +130,7 @@ def update_status(
         raise InvalidTransitionError(old_status, new_status)
 
     now = as_utc(at) if at else utcnow()
+    intake.set_status_timestamps(complaint, new_status, now, by_officer=changed_by != "system")
     complaint.status = new_status
     complaint.updated_at = now  # created_at is never modified
     session.add(complaint)
@@ -157,8 +142,13 @@ def update_status(
             note=note,
             changed_at=now,
             changed_by=changed_by,
+            actor_user_id=actor_user_id,
+            actor_kind=actor_kind,
+            citizen_visible=citizen_visible,
         )
     )
+    if close_followups:
+        followups.recheck_complaint(session, complaint, now, reason=f"status changed to {new_status.value}")
     session.commit()
     session.refresh(complaint)
     return complaint
@@ -208,15 +198,18 @@ def get_priority_history(session: Session, complaint_id: int) -> Sequence[Priori
 _CLOSED = (Status.RESOLVED, Status.REJECTED, Status.CLOSED)
 
 
-def stats(session: Session) -> dict:
-    """Counts computed in SQL from the complaints table."""
+def stats(session: Session, principal: Principal | None = None) -> dict:
+    """Counts computed in SQL from the complaints table (through the scope filter)."""
+    scope = scope_clause(principal) if principal is not None else None
+    where = [scope] if scope is not None else []
+
     def grouped(column) -> dict:
-        return dict(session.exec(select(column, func.count()).group_by(column)).all())
+        return dict(session.exec(select(column, func.count()).where(*where).group_by(column)).all())
 
     by_status, by_category, by_priority = grouped(Complaint.status), grouped(Complaint.category), grouped(Complaint.priority)
     open_critical = session.exec(
         select(func.count()).select_from(Complaint).where(
-            Complaint.priority == Priority.CRITICAL, col(Complaint.status).not_in(_CLOSED)
+            Complaint.priority == Priority.CRITICAL, col(Complaint.status).not_in(_CLOSED), *where
         )
     ).one()
     return {

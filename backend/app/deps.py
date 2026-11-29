@@ -65,6 +65,16 @@ def require_admin(
     settings: Settings = Depends(get_settings),
     session: Session = Depends(get_session),
 ) -> None:
+    if not settings.legacy_pin_enabled:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="The shared admin PIN is turned off (LEGACY_PIN_ENABLED=false). Sign in with your console account.",
+        )
+    check_admin_pin(request, x_admin_pin, settings, session)
+
+
+def check_admin_pin(request: Request, x_admin_pin: str | None, settings: Settings, session: Session) -> None:
+    """Validate the shared PIN with the DB-backed lockout. Raises 401/429."""
     key = client_ip(request, settings)[:64]
     now = utcnow()
     cutoff = now - WINDOW

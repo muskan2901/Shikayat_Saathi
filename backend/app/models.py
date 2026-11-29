@@ -44,6 +44,39 @@ class Complaint(SQLModel, table=True):
     created_at: datetime = Field(default_factory=utcnow, index=True)
     updated_at: datetime = Field(default_factory=utcnow)
 
+    # ---- national console (additive, all nullable; see docs/plan/02 §1.4) ----
+    department_code: str | None = Field(default=None, max_length=32, index=True)
+    state_code: int | None = Field(default=None, index=True)
+    district_code: int | None = Field(default=None, index=True)
+    area_code: int | None = Field(default=None, index=True)
+    pincode: str | None = Field(default=None, max_length=6)
+    location_text: str | None = Field(default=None, max_length=300)
+    landmark_text: str | None = Field(default=None, max_length=200)
+    office_id: int | None = Field(default=None, index=True)
+    routing_level: str | None = Field(default=None, max_length=16)  # area|district|state|national|general_queue
+    primary_assignee_id: str | None = Field(default=None, max_length=32, index=True)
+    ack_due_at: datetime | None = Field(default=None)
+    first_action_due_at: datetime | None = Field(default=None)
+    sla_due_at: datetime | None = Field(default=None, index=True)
+    sla_breached_at: datetime | None = Field(default=None)
+    acknowledged_at: datetime | None = Field(default=None)
+    first_action_at: datetime | None = Field(default=None)
+    resolved_at: datetime | None = Field(default=None)
+    terminal_at: datetime | None = Field(default=None)  # first time it became resolved or rejected
+    last_officer_update_at: datetime | None = Field(default=None)
+    source: str | None = Field(default="web", max_length=8)  # web|voice|admin
+    language_code: str | None = Field(default=None, max_length=12)  # hi, en, hinglish, mr, ta, ...
+    provider_call_id: str | None = Field(default=None, max_length=80, index=True)
+    idempotency_key: str | None = Field(default=None, max_length=160)
+    idempotency_hash: str | None = Field(default=None, max_length=64)
+    # Phone: ciphertext + HMAC hash + last 4. The legacy `phone` column is cleared once encrypted.
+    caller_phone_enc: str | None = Field(default=None, max_length=200)
+    caller_phone_hash: str | None = Field(default=None, max_length=64, index=True)
+    caller_phone_last4: str | None = Field(default=None, max_length=4)
+    summary_en: str | None = Field(default=None, max_length=500)
+    fields: dict[str, Any] | None = Field(default=None, sa_column=Column("fields", JSON, nullable=True))
+    urgency_flags: list[str] | None = Field(default=None, sa_column=Column("urgency_flags", JSON, nullable=True))
+
 
 class StatusEvent(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
@@ -53,6 +86,9 @@ class StatusEvent(SQLModel, table=True):
     note: str | None = Field(default=None, max_length=500)
     changed_at: datetime = Field(default_factory=utcnow)
     changed_by: str = Field(max_length=50)
+    actor_user_id: str | None = Field(default=None, max_length=32)
+    actor_kind: str | None = Field(default=None, max_length=16)  # user|citizen|system|api_client
+    citizen_visible: bool | None = Field(default=None)
 
 
 class PriorityEvent(SQLModel, table=True):
@@ -117,3 +153,8 @@ class ConversationMessage(SQLModel, table=True):
     text: str = Field(max_length=8000)  # citizen text is stored with OTPs/PINs/card numbers redacted
     meta: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON, nullable=False))
     created_at: datetime = Field(default_factory=utcnow)
+
+
+# National-console tables live in their own module; importing it here registers them with SQLModel.metadata
+# wherever app.models is imported (init_db, seed reset).
+from app.console_models import *  # noqa: E402,F401,F403

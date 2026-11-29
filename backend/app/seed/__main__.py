@@ -20,7 +20,11 @@ from sqlmodel import Session, SQLModel, func, select
 from app.config import get_settings
 from app.db import init_db, make_engine
 from app.models import Complaint, Conversation
+from app.demo_accounts import seed_demo_accounts
 from app.seed import seed
+from app.seed.backfill import backfill
+from app.seed.demo_complaints import seed_demo_complaints
+from app.seed.national import seed_reference
 
 CONFIRM_WORD = "RESET"
 
@@ -51,13 +55,24 @@ def counts(engine: Engine) -> tuple[int, int]:
                 s.exec(select(func.count()).select_from(Conversation)).one())
 
 
+def seed_everything(engine: Engine) -> int:
+    """Reference data (geography, departments, offices, demo accounts), legacy samples, demo complaints, backfill."""
+    with Session(engine) as s:
+        seed_reference(s)
+        seed_demo_accounts(s)
+        n = seed(s)
+        if get_settings().seed_demo_complaints:
+            n += seed_demo_complaints(s)
+        backfill(s)
+        return n
+
+
 def reset(engine: Engine) -> int:
     import app.models  # noqa: F401  (all tables registered)
 
     SQLModel.metadata.drop_all(engine)
     init_db(engine)
-    with Session(engine) as s:
-        return seed(s)
+    return seed_everything(engine)
 
 
 def main(argv: list[str] | None = None, *, url: str | None = None, stdin=None, stdout=None) -> int:
@@ -73,8 +88,7 @@ def main(argv: list[str] | None = None, *, url: str | None = None, stdin=None, s
     try:
         init_db(engine)
         if not args.reset:
-            with Session(engine) as s:
-                n = seed(s)
+            n = seed_everything(engine)
             print(f"Seeded {n} new sample complaint(s). Existing data was not changed.", file=stdout)
             return 0
 

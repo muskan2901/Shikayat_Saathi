@@ -1,0 +1,398 @@
+{
+ "_generated_by": "docs/plan/voice-agents/export_manifest.py from docs/plan/voice-agents/*.flow.json + created-agents.json",
+ "workspace_id": "442a9db3-0fd4-47dc-b8cd-cc7eedfa272f",
+ "agents": {
+  "citizen-line": {
+   "agent_id": "a2878a31-5ca9-4065-8df4-3a7d44562bb4"
+  },
+  "officer-connect": {
+   "agent_id": "4faf022b-1dea-49ca-80f4-5961cc02060d"
+  },
+  "officer-followup": {
+   "agent_id": "9a2215b6-9893-448d-97a7-b69ae9ae1d62"
+  },
+  "citizen-update": {
+   "agent_id": "6746c824-0dc4-4778-900f-ab540242fbe2"
+  }
+ },
+ "routes": [
+  {
+   "method": "POST",
+   "path": "/api/v2/voice/add_complaint_followup",
+   "used_by": [
+    {
+     "agent": "Shikayat Saathi – Citizen Line",
+     "agent_id": "a2878a31-5ca9-4065-8df4-3a7d44562bb4",
+     "node": "status",
+     "tool": "add_complaint_followup"
+    }
+   ],
+   "params": [
+    {
+     "key": "ticket_id",
+     "source": "llm"
+    },
+    {
+     "key": "caller_phone",
+     "source": "call_data.from_number"
+    },
+    {
+     "key": "text",
+     "source": "llm"
+    }
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/v2/voice/bridge-outcome",
+   "used_by": [
+    {
+     "agent": "Shikayat Saathi – Officer Connect",
+     "agent_id": "4faf022b-1dea-49ca-80f4-5961cc02060d",
+     "node": "officer_later",
+     "tool": "log_bridge_outcome"
+    }
+   ],
+   "params": [
+    {
+     "key": "call_bridge_id",
+     "source": "custom_args.call_bridge_id"
+    },
+    {
+     "key": "action_token",
+     "source": "custom_args.action_token"
+    },
+    {
+     "key": "provider_call_id",
+     "source": "call_data.id"
+    },
+    {
+     "key": "outcome",
+     "source": "llm"
+    },
+    {
+     "key": "callback_after_minutes",
+     "source": "llm"
+    },
+    {
+     "key": "note",
+     "source": "llm"
+    }
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/v2/voice/citizen-response",
+   "used_by": [
+    {
+     "agent": "Shikayat Saathi – Citizen Update",
+     "agent_id": "6746c824-0dc4-4778-900f-ab540242fbe2",
+     "node": "update",
+     "tool": "record_citizen_response"
+    }
+   ],
+   "params": [
+    {
+     "key": "notification_id",
+     "source": "custom_args.notification_id"
+    },
+    {
+     "key": "ticket_id",
+     "source": "custom_args.ticket_id"
+    },
+    {
+     "key": "action_token",
+     "source": "custom_args.action_token"
+    },
+    {
+     "key": "provider_call_id",
+     "source": "call_data.id"
+    },
+    {
+     "key": "response",
+     "source": "llm"
+    },
+    {
+     "key": "note",
+     "source": "llm"
+    }
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/v2/voice/connect_officer",
+   "used_by": [
+    {
+     "agent": "Shikayat Saathi – Citizen Line",
+     "agent_id": "a2878a31-5ca9-4065-8df4-3a7d44562bb4",
+     "node": "status",
+     "tool": "request_officer_callback"
+    }
+   ],
+   "params": [
+    {
+     "key": "call_bridge_id",
+     "source": "llm"
+    },
+    {
+     "key": "caller_phone",
+     "source": "call_data.from_number"
+    },
+    {
+     "key": "provider_call_id",
+     "source": "call_data.id"
+    }
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/v2/voice/create_complaint",
+   "used_by": [
+    {
+     "agent": "Shikayat Saathi – Citizen Line",
+     "agent_id": "a2878a31-5ca9-4065-8df4-3a7d44562bb4",
+     "node": "municipal",
+     "tool": "create_complaint"
+    },
+    {
+     "agent": "Shikayat Saathi – Citizen Line",
+     "agent_id": "a2878a31-5ca9-4065-8df4-3a7d44562bb4",
+     "node": "electricity",
+     "tool": "create_complaint"
+    },
+    {
+     "agent": "Shikayat Saathi – Citizen Line",
+     "agent_id": "a2878a31-5ca9-4065-8df4-3a7d44562bb4",
+     "node": "water",
+     "tool": "create_complaint"
+    },
+    {
+     "agent": "Shikayat Saathi – Citizen Line",
+     "agent_id": "a2878a31-5ca9-4065-8df4-3a7d44562bb4",
+     "node": "cyber_fraud",
+     "tool": "create_complaint"
+    },
+    {
+     "agent": "Shikayat Saathi – Citizen Line",
+     "agent_id": "a2878a31-5ca9-4065-8df4-3a7d44562bb4",
+     "node": "banking",
+     "tool": "create_complaint"
+    },
+    {
+     "agent": "Shikayat Saathi – Citizen Line",
+     "agent_id": "a2878a31-5ca9-4065-8df4-3a7d44562bb4",
+     "node": "consumer",
+     "tool": "create_complaint"
+    },
+    {
+     "agent": "Shikayat Saathi – Citizen Line",
+     "agent_id": "a2878a31-5ca9-4065-8df4-3a7d44562bb4",
+     "node": "general",
+     "tool": "create_complaint"
+    }
+   ],
+   "params": [
+    {
+     "key": "department",
+     "source": "static"
+    },
+    {
+     "key": "subcategory",
+     "source": "llm"
+    },
+    {
+     "key": "description",
+     "source": "llm"
+    },
+    {
+     "key": "summary_en",
+     "source": "llm"
+    },
+    {
+     "key": "language",
+     "source": "llm"
+    },
+    {
+     "key": "caller_phone",
+     "source": "call_data.from_number"
+    },
+    {
+     "key": "citizen_name",
+     "source": "llm"
+    },
+    {
+     "key": "state_code",
+     "source": "llm"
+    },
+    {
+     "key": "district_code",
+     "source": "llm"
+    },
+    {
+     "key": "area_code",
+     "source": "llm"
+    },
+    {
+     "key": "pincode",
+     "source": "llm"
+    },
+    {
+     "key": "location_text",
+     "source": "llm"
+    },
+    {
+     "key": "fields",
+     "source": "llm"
+    },
+    {
+     "key": "urgency_flags",
+     "source": "llm"
+    },
+    {
+     "key": "incident_at",
+     "source": "llm"
+    },
+    {
+     "key": "provider_call_id",
+     "source": "call_data.id"
+    },
+    {
+     "key": "complaint_index",
+     "source": "llm"
+    }
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/v2/voice/get_complaint_status",
+   "used_by": [
+    {
+     "agent": "Shikayat Saathi – Citizen Line",
+     "agent_id": "a2878a31-5ca9-4065-8df4-3a7d44562bb4",
+     "node": "lookup_history",
+     "tool": "lookup_history (action node)"
+    },
+    {
+     "agent": "Shikayat Saathi – Citizen Line",
+     "agent_id": "a2878a31-5ca9-4065-8df4-3a7d44562bb4",
+     "node": "status",
+     "tool": "get_complaint_status"
+    }
+   ],
+   "params": [
+    {
+     "key": "caller_phone",
+     "source": "call_data.from_number"
+    },
+    {
+     "key": "ticket_id",
+     "source": "llm"
+    }
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/v2/voice/officer-ack",
+   "used_by": [
+    {
+     "agent": "Shikayat Saathi – Officer Follow-up",
+     "agent_id": "9a2215b6-9893-448d-97a7-b69ae9ae1d62",
+     "node": "reminder",
+     "tool": "officer_ack"
+    }
+   ],
+   "params": [
+    {
+     "key": "ticket_id",
+     "source": "custom_args.ticket_id"
+    },
+    {
+     "key": "officer_id",
+     "source": "custom_args.officer_id"
+    },
+    {
+     "key": "followup_attempt_id",
+     "source": "custom_args.followup_attempt_id"
+    },
+    {
+     "key": "action_token",
+     "source": "custom_args.action_token"
+    },
+    {
+     "key": "provider_call_id",
+     "source": "call_data.id"
+    },
+    {
+     "key": "action",
+     "source": "llm"
+    },
+    {
+     "key": "note",
+     "source": "llm"
+    },
+    {
+     "key": "remind_after_minutes",
+     "source": "llm"
+    }
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/v2/voice/resolve_location",
+   "used_by": [
+    {
+     "agent": "Shikayat Saathi – Citizen Line",
+     "agent_id": "a2878a31-5ca9-4065-8df4-3a7d44562bb4",
+     "node": "municipal",
+     "tool": "resolve_location"
+    },
+    {
+     "agent": "Shikayat Saathi – Citizen Line",
+     "agent_id": "a2878a31-5ca9-4065-8df4-3a7d44562bb4",
+     "node": "electricity",
+     "tool": "resolve_location"
+    },
+    {
+     "agent": "Shikayat Saathi – Citizen Line",
+     "agent_id": "a2878a31-5ca9-4065-8df4-3a7d44562bb4",
+     "node": "water",
+     "tool": "resolve_location"
+    },
+    {
+     "agent": "Shikayat Saathi – Citizen Line",
+     "agent_id": "a2878a31-5ca9-4065-8df4-3a7d44562bb4",
+     "node": "cyber_fraud",
+     "tool": "resolve_location"
+    },
+    {
+     "agent": "Shikayat Saathi – Citizen Line",
+     "agent_id": "a2878a31-5ca9-4065-8df4-3a7d44562bb4",
+     "node": "banking",
+     "tool": "resolve_location"
+    },
+    {
+     "agent": "Shikayat Saathi – Citizen Line",
+     "agent_id": "a2878a31-5ca9-4065-8df4-3a7d44562bb4",
+     "node": "consumer",
+     "tool": "resolve_location"
+    },
+    {
+     "agent": "Shikayat Saathi – Citizen Line",
+     "agent_id": "a2878a31-5ca9-4065-8df4-3a7d44562bb4",
+     "node": "general",
+     "tool": "resolve_location"
+    }
+   ],
+   "params": [
+    {
+     "key": "spoken_text",
+     "source": "llm"
+    },
+    {
+     "key": "caller_phone",
+     "source": "call_data.from_number"
+    }
+   ]
+  }
+ ]
+}
