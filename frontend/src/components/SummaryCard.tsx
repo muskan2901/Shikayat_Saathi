@@ -1,3 +1,4 @@
+import { ClipboardCheck } from "lucide-react";
 import { useId } from "react";
 import type { Language, SummaryItem } from "../api/types";
 import { ui } from "../i18n/ui";
@@ -21,24 +22,27 @@ export function SummaryCard({ items, question, lang, reply = "" }: Props) {
   const titleId = useId();
   const lead = summaryLead(reply, items);
   return (
-    <section aria-labelledby={titleId} data-testid="summary-card" className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
+    <section aria-labelledby={titleId} data-testid="summary-card" className="overflow-hidden rounded-3xl bg-white shadow-raised ring-1 ring-line">
       {lead && (
-        <p className="mb-3 whitespace-pre-line rounded-lg bg-brand-50 px-3 py-2 text-base text-brand-900" data-testid="summary-lead">
+        <p className="whitespace-pre-line border-b border-brand-100 bg-brand-50 px-4 py-3 text-base text-brand-900" data-testid="summary-lead">
           <Linkified text={lead} />
         </p>
       )}
-      <h2 id={titleId} className="mb-3 text-lg font-bold">
-        {ui("summaryTitle", lang)}
-      </h2>
-      <dl className="divide-y divide-slate-100">
-        {items.map((i) => (
-          <div key={i.field} className="flex flex-col py-2 sm:flex-row sm:gap-4">
-            <dt className="text-sm text-slate-700 sm:w-40 sm:shrink-0">{i.label}</dt>
-            <dd className="text-base font-semibold break-words">{i.value}</dd>
-          </div>
-        ))}
-      </dl>
-      {question && <p className="mt-3 text-lg font-semibold text-brand-900">{question}</p>}
+      <div className="p-4">
+        <h2 id={titleId} className="mb-2 flex items-center gap-2 text-lg font-bold">
+          <span aria-hidden="true" className="grid size-8 place-items-center rounded-xl bg-brand-50 text-brand-700"><ClipboardCheck className="size-[18px]" /></span>
+          {ui("summaryTitle", lang)}
+        </h2>
+        <dl className="divide-y divide-line">
+          {items.map((i) => (
+            <div key={i.field} className="flex flex-col gap-0.5 py-2.5 sm:flex-row sm:gap-4">
+              <dt className="text-[13px] font-medium text-ink-soft sm:w-36 sm:shrink-0">{i.label}</dt>
+              <dd className="text-base font-semibold break-words text-ink">{i.value}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+      {question && <p className="border-t border-line bg-canvas px-4 py-3 text-lg font-semibold text-brand-900">{question}</p>}
     </section>
   );
 }

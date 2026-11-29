@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends
 from sqlmodel import Session
 
 from app.db import get_session
+from app.authz import pin_principal
 from app.deps import require_admin
 from app.schemas import AdminSessionOut, ComplaintStats
 from app.services import complaints as svc
@@ -23,5 +24,5 @@ def check_session():
 
 @router.get("/stats", response_model=ComplaintStats)
 def stats(session: SessionDep):
-    """Dashboard counts, computed from the complaints table."""
-    return ComplaintStats(**svc.stats(session))
+    """Dashboard counts, computed from the complaints table. PIN-only = super admin (no scope limit)."""
+    return ComplaintStats(**svc.stats(session, pin_principal()))

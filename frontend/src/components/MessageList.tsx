@@ -2,6 +2,8 @@ import { useEffect, useRef } from "react";
 import type { Action, Language } from "../api/types";
 import type { ChatMessage } from "../hooks/useConversation";
 import { ui } from "../i18n/ui";
+import { BrandMark } from "../ui/kit";
+import { RotateCcw, Square } from "lucide-react";
 import { ActionBar } from "./ActionBar";
 import { Linkified } from "./Linkified";
 import { SafetyNotices } from "./SafetyNotices";
@@ -34,14 +36,14 @@ export function MessageList({ messages, lang, actions, busy, onAction, onNew, sp
     <div role="log" aria-live="polite" aria-relevant="additions" aria-label="Conversation" className="space-y-4">
       {messages.map((m, i) =>
         m.role === "citizen" ? (
-          <div key={m.id} className="flex justify-end">
-            <p className="max-w-[85%] whitespace-pre-line rounded-2xl rounded-br-sm bg-brand-700 px-4 py-3 text-base text-white">
+          <div key={m.id} className="flex animate-rise-in justify-end">
+            <p className="max-w-[85%] whitespace-pre-line rounded-3xl rounded-br-md bg-brand-700 px-4 py-3 text-base leading-relaxed text-white shadow-[0_1px_2px_rgb(14_26_46/0.2)]">
               <span className="sr-only">{ui("you", lang)}: </span>
               {m.text}
             </p>
           </div>
         ) : (
-          <div key={m.id} className="space-y-2" data-testid="assistant-message">
+          <div key={m.id} className="animate-rise-in space-y-3" data-testid="assistant-message">
             <SafetyNotices notices={m.safety} lang={lang} live={m.live === true} />
             {m.ticket ? (
               <TicketCard ticket={m.ticket} lang={lang} onNew={onNew} />
@@ -49,31 +51,34 @@ export function MessageList({ messages, lang, actions, busy, onAction, onNew, sp
               <SummaryCard items={m.summary} question={m.question ?? null} lang={lang} reply={m.text} />
             ) : (
               m.text && (
-                <p className="max-w-[92%] whitespace-pre-line rounded-2xl rounded-bl-sm bg-white px-4 py-3 text-base text-slate-900 shadow-sm ring-1 ring-slate-200">
-                  <span className="sr-only">{ui("saathi", lang)}: </span>
-                  <Linkified text={m.text} />
-                </p>
+                <div className="flex items-end gap-2">
+                  <BrandMark className="mb-0.5 size-7 shrink-0" />
+                  <p className="max-w-[88%] whitespace-pre-line rounded-3xl rounded-bl-md bg-white px-4 py-3 text-base leading-relaxed text-ink shadow-card ring-1 ring-line">
+                    <span className="sr-only">{ui("saathi", lang)}: </span>
+                    <Linkified text={m.text} />
+                  </p>
+                </div>
               )
             )}
             {i === lastAssistant && (
               <div className="space-y-3">
                 {speech.supported && !speech.muted && (
-                  <div className="flex gap-2">
+                  <div className="flex gap-2 pl-9">
                     <button
                       type="button"
                       onClick={speech.onReplay}
-                      className="min-h-11 rounded-lg px-3 text-sm font-semibold text-brand-900 ring-1 ring-brand-700 hover:bg-brand-50"
+                      className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-white px-3.5 text-sm font-semibold text-brand-800 shadow-card ring-1 ring-inset ring-brand-200 hover:bg-brand-50"
                     >
-                      <span aria-hidden="true">🔁 </span>
+                      <RotateCcw aria-hidden="true" className="size-4" />
                       {ui("replay", lang)}
                     </button>
                     {speech.speaking && (
                       <button
                         type="button"
                         onClick={speech.onStop}
-                        className="min-h-11 rounded-lg px-3 text-sm font-semibold text-red-800 ring-1 ring-red-700 hover:bg-red-50"
+                        className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-white px-3.5 text-sm font-semibold text-vermilion shadow-card ring-1 ring-inset ring-red-200 hover:bg-danger-bg"
                       >
-                        <span aria-hidden="true">⏹ </span>
+                        <Square aria-hidden="true" className="size-3.5 fill-current" />
                         {ui("stop", lang)}
                       </button>
                     )}
@@ -86,9 +91,13 @@ export function MessageList({ messages, lang, actions, busy, onAction, onNew, sp
         ),
       )}
       {busy && (
-        <p className="text-base text-slate-700" aria-busy="true">
-          {ui("thinking", lang)}
-        </p>
+        <div className="flex items-end gap-2" aria-busy="true">
+          <BrandMark className="mb-0.5 size-7 shrink-0" />
+          <p className="inline-flex items-center gap-2 rounded-3xl rounded-bl-md bg-white px-4 py-3 text-[15px] text-ink-soft shadow-card ring-1 ring-line">
+            <span aria-hidden="true" className="flex gap-1">{[0, 1, 2].map((i) => <span key={i} className="size-1.5 animate-dots rounded-full bg-brand-500" style={{ animationDelay: `${i * 160}ms` }} />)}</span>
+            {ui("thinking", lang)}
+          </p>
+        </div>
       )}
       <div ref={endRef} />
     </div>

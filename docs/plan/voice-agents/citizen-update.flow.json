@@ -1,0 +1,161 @@
+{
+  "_about": "Input for the agent builder's create_flow_agent (citizen-update). Run first with validate_only=true; flip to false only after human approval. Then run follow_up_calls in order.",
+  "create_flow_agent": {
+    "agent_name": "Shikayat Saathi – Citizen Update",
+    "agent_type": "outbound",
+    "language": "hi-IN",
+    "voice_id": null,
+    "custom_variables": [
+      "ticket_id",
+      "ticket_id_spoken",
+      "department_name_hi",
+      "status_spoken",
+      "last_update_spoken",
+      "next_step",
+      "notification_id",
+      "action_token",
+      "citizen_language"
+    ],
+    "description": "Tells the citizen the status/officer note, asks if resolved, reopens if not.",
+    "entry": "update",
+    "nodes": [
+      {
+        "name": "update",
+        "type": "agent_node",
+        "label": "Status Update",
+        "description": "Confirms identity, reads the update, asks if resolved, records the answer (reopen if not).",
+        "intro_message": "नमस्ते, शिकायत साथी से बोल रही हूँ। क्या मेरी बात {{callee_name}} जी से हो रही है?",
+        "introduction": "आप 'शिकायत साथी' हैं (डेमो सेवा)। नागरिक की शिकायत {{ticket_id_spoken}} पर नया अपडेट बताने के लिए कॉल किया है। इस step का काम: सही व्यक्ति से बात पक्की करना, अपडेट बताना, पूछना कि समस्या हल हुई या नहीं, और जवाब दर्ज करना (हल नहीं हुई तो शिकायत दोबारा खुलेगी)।",
+        "response_guidelines": "- नागरिक की भाषा ({{citizen_language}}: hi = हिंदी/Hinglish, en = English) में बोलें; वह बदले तो आप भी बदलें।\n- छोटे वाक्य, एक सवाल एक बार। बुज़ुर्ग हों तो धीरे।\n- सिर्फ़ ऊपर दी गई जानकारी बोलें; अधिकारी का नाम/नंबर या कोई नई तारीख़ न बनाएँ।\n- OTP/PIN/CVV कभी न पूछें; caller बोलने लगे तो रोकें: \"यह नंबर किसी को मत बताइए, हमें भी नहीं।\"\n- @||record_citizen_response|| fail: एक बार दोबारा; फिर भी fail → \"आपकी बात नोट कर ली है, हम दोबारा संपर्क करेंगे।\"",
+        "task": "1. (पहचान वाला सवाल बोला जा चुका है) [Wait for user response]\n   - नहीं / गलत व्यक्ति → \"माफ़ कीजिए, शायद गलत नंबर लग गया।\" → @||record_citizen_response|| (wrong_person) → step पूरा।\n   - व्यस्त → \"कोई बात नहीं, मैं बाद में कॉल करती हूँ।\" → step पूरा (tool न चलाएँ)।\n2. \"आपकी {{department_name_hi}} वाली शिकायत {{ticket_id_spoken}} पर अपडेट: {{status_spoken}}। {{last_update_spoken}}\"\n   अगर next step है: \"{{next_step}}\"\n3. \"क्या आपकी समस्या हल हो गई है?\" [Wait for user response]\n   - हाँ → response = resolved → \"बहुत अच्छा, धन्यवाद।\"\n   - नहीं / आधी → \"क्या हुआ, थोड़ा बताएँगे?\" [Wait for user response] → response = not_resolved, note = उनकी बात → \"मैंने शिकायत दोबारा खोल दी है, अधिकारी को फिर भेजी जाएगी।\"\n   - अधिकारी से बात करनी है → \"मैं अधिकारी से कहूँगी कि वह आपको इसी शिकायत साथी नंबर से कॉल करें, ठीक?\" → response = wants_officer_call\n4. @||record_citizen_response|| चलाएँ (एक बार)। message_hi मिले तो वही बोलें।\n5. step पूरा।",
+        "tools": [
+          {
+            "tool_name": "record_citizen_response",
+            "url": "{{SHIKAYAT_API_BASE}}/api/v2/voice/citizen-response",
+            "method": "POST",
+            "description": "Record the citizen's answer to the status update: resolved, not resolved (reopens the complaint), wants an officer call, or wrong person.",
+            "headers": [
+              {
+                "key": "X-Shikayat-Key",
+                "type": "static",
+                "value": "<set at creation>"
+              },
+              {
+                "key": "Content-Type",
+                "type": "static",
+                "value": "application/json"
+              }
+            ],
+            "body": [
+              {
+                "key": "notification_id",
+                "type": "variable",
+                "value": "custom_args.notification_id",
+                "data_type": "string",
+                "required": true,
+                "test_value": "n_1"
+              },
+              {
+                "key": "ticket_id",
+                "type": "variable",
+                "value": "custom_args.ticket_id",
+                "data_type": "string",
+                "required": true,
+                "test_value": "SS-MP-261128-7K3QX2"
+              },
+              {
+                "key": "action_token",
+                "type": "variable",
+                "value": "custom_args.action_token",
+                "data_type": "string",
+                "required": true,
+                "test_value": "tok"
+              },
+              {
+                "key": "provider_call_id",
+                "type": "variable",
+                "value": "call_data.id",
+                "data_type": "string",
+                "required": true,
+                "test_value": "c_1"
+              },
+              {
+                "key": "response",
+                "type": "dynamic",
+                "description": "One of: resolved, not_resolved, wants_officer_call, wrong_person.",
+                "data_type": "string",
+                "required": true,
+                "test_value": "not_resolved"
+              },
+              {
+                "key": "note",
+                "type": "dynamic",
+                "description": "What the citizen said, in their words, without any OTP/PIN/account number. Empty if nothing.",
+                "data_type": "string",
+                "required": false,
+                "test_value": "abhi bhi paani nahi aa raha"
+              }
+            ],
+            "response_jq": "{ok: (.error == null), new_status: (.new_status // null), message_hi: (.message_hi // .error.message_hi // null)}",
+            "pre_call_message": "दर्ज कर रही हूँ।"
+          }
+        ],
+        "respond_immediately": false
+      },
+      {
+        "name": "goodbye",
+        "type": "speak_node",
+        "label": "Goodbye",
+        "speak_text": "शिकायत साथी को समय देने के लिए धन्यवाद। याद रखें, OTP या PIN किसी को न बताएँ। नमस्ते।"
+      }
+    ],
+    "edges": [
+      {
+        "source": "update",
+        "target": "goodbye",
+        "condition": "The citizen's answer was recorded (or recording failed and the note line was spoken), or it was the wrong person, or the citizen is busy."
+      },
+      {
+        "source": "goodbye",
+        "target": "end"
+      }
+    ],
+    "validate_only": true
+  },
+  "follow_up_calls": [
+    {
+      "tool": "upsert_analysis_fields",
+      "args": {
+        "agent_id": "<citizen_update_agent_id>",
+        "fields": [
+          {
+            "name": "citizen_outcome",
+            "type": "enum",
+            "label": "Citizen outcome",
+            "values": [
+              "resolved",
+              "not_resolved",
+              "wants_officer_call",
+              "wrong_person",
+              "busy",
+              "no_response"
+            ],
+            "description": "The citizen's answer."
+          },
+          {
+            "name": "citizen_note",
+            "type": "string",
+            "label": "Citizen note",
+            "description": "What the citizen said about the problem, one sentence; empty if nothing."
+          }
+        ]
+      }
+    }
+  ],
+  "manual_steps": [
+    "Before create: replace {{SHIKAYAT_API_BASE}} in every url with the real https tunnel base and '<set at creation>' with the real X-Shikayat-Key (in a local copy only; never commit).",
+    "Dashboard → agent → Webhooks / Event subscriptions: event all_processing_completed → <SHIKAYAT_API_BASE>/api/v2/webhooks/voice/call-events, header X-Shikayat-Webhook-Secret (not settable via the agent builder).",
+    "Dashboard → agent → Language: secondary language en-IN / auto response language (not settable via create_flow_agent).",
+    "Dashboard → node tools: timeout 4000 ms for each API tool if the field is exposed (NodeToolInput has no timeout)."
+  ]
+}

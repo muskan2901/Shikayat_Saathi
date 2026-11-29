@@ -1,4 +1,4 @@
-.PHONY: install dev backend frontend test test-backend test-frontend typecheck build seed demo-reset reset-db admin-pin e2e verify docker-up docker-down clean
+.PHONY: demo-logins install dev backend frontend test test-backend test-frontend typecheck build seed demo-reset reset-db admin-pin e2e verify docker-up docker-down clean
 
 install:
 	cd backend && uv sync
@@ -47,6 +47,10 @@ reset-db: demo-reset
 # Show the admin PIN (generated on first start unless ADMIN_PIN is set).
 admin-pin:
 	@cd backend && uv run python -m app.admin_pin
+
+# Show the demo console logins (super admin, state nodal officers, district officers).
+demo-logins:
+	@cd backend && uv run python -m app.demo_accounts
 
 # End-to-end tests: real Chrome against a real backend and the production frontend build,
 # on separate ports (8100/5180) with a throwaway database. Needs Google Chrome or CHROME_PATH.

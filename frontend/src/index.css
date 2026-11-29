@@ -1,13 +1,121 @@
 @import "tailwindcss";
 
+/*
+ * Shikayat Saathi design tokens (shared by the citizen app and the national console).
+ * One brand (deep indigo), one warm accent (saffron), neutral slate surfaces.
+ * Status/priority/SLA colours are colour-blind-safe pairs and are always shown with text + an icon.
+ * Every text/background pair below is ≥ 4.5:1 (WCAG AA).
+ */
 @theme {
-  --color-brand-50: #f0fdfa;
-  --color-brand-100: #ccfbf1;
-  --color-brand-600: #0d9488;
-  --color-brand-700: #0f766e;
-  --color-brand-800: #115e59;
-  --color-brand-900: #134e4a;
+  /* Brand: deep indigo. 700 is the primary action colour (white text 9.6:1). */
+  --color-brand-50: #f1f4fc;
+  --color-brand-100: #e3e9f8;
+  --color-brand-200: #c7d2f0;
+  --color-brand-300: #9db0e2;
+  --color-brand-400: #6e88cf;
+  --color-brand-500: #4a66bb;
+  --color-brand-600: #3450a6;
+  --color-brand-700: #263f8c;
+  --color-brand-800: #1e3274;
+  --color-brand-900: #182a5e;
+  --color-brand-950: #0f1a3d;
+
+  /* Warm accent: saffron. Used sparingly (logo mark, highlights), never for status. */
+  --color-accent-50: #fff7ec;
+  --color-accent-100: #ffecd1;
+  --color-accent-200: #ffd49f;
+  --color-accent-400: #ffa94d;
+  --color-accent-500: #f58a1f;
+  --color-accent-700: #a64d00; /* text on accent-50: 6.0:1 */
+  --color-accent-800: #833c00;
+
+  /* Semantic aliases used across the console (kept from 03 §8, retuned). */
+  --color-ink: #0e1a2e;
+  --color-ink-soft: #46546b; /* secondary text on white 7.4:1 */
+  --color-ink-faint: #5d6a80; /* tertiary text on white 5.4:1 */
+  --color-navy: var(--color-brand-700);
+  --color-navy-dark: var(--color-brand-800);
+  --color-canvas: #f5f6fa;
+  --color-surface: #ffffff;
+  --color-line: #e3e7ef;
+  --color-line-strong: #cbd2de;
+
+  /* SLA / status pairs */
+  --color-ontrack-fg: #3b4a5c;
+  --color-ontrack-bg: #eef1f5;
+  --color-soon-fg: #7a4a00;
+  --color-soon-bg: #fff3d6;
+  --color-soon-border: #d39b17;
+  --color-vermilion: #b3261e;
+  --color-vermilion-dark: #7a1e14;
+  --color-danger-bg: #fdecea;
+  --color-met-fg: #0b5c4a;
+  --color-met-bg: #dcf3ea;
+  --color-met-border: #6fc2a4;
+
+  /* Sequential scale for maps and heat tables (navy). */
+  --color-scale-1: #e8edf7;
+  --color-scale-2: #a9bbe3;
+  --color-scale-3: #4a68b8;
+  --color-scale-4: #2e4fa3;
+  --color-scale-5: #14296b;
+
+  /* National motif: tricolour hairline only. */
+  --color-saffron: #ff9933;
+  --color-indiagreen: #138808;
+
+  /* Typography. Scale: 12 / 14 / 16 / 18 / 20 / 24 / 30 (KPI) */
   --font-sans: "Noto Sans", "Noto Sans Devanagari", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-ticket: "Noto Sans Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
+  --text-kpi: 1.875rem;
+  --text-kpi--line-height: 2.125rem;
+  --text-kpi--letter-spacing: -0.02em;
+
+  /* Radius: controls 8, cards 14, sheets/hero 20 */
+  --radius-control: 0.5rem;
+  --radius-card: 0.875rem;
+  --radius-sheet: 1.25rem;
+
+  /* Elevation */
+  --shadow-card: 0 1px 2px rgb(14 26 46 / 0.04), 0 1px 3px rgb(14 26 46 / 0.06);
+  --shadow-raised: 0 2px 4px rgb(14 26 46 / 0.04), 0 6px 16px rgb(14 26 46 / 0.08);
+  --shadow-pop: 0 4px 8px rgb(14 26 46 / 0.06), 0 16px 40px rgb(14 26 46 / 0.16);
+
+  /* Motion */
+  --ease-snappy: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-fade-in: fade-in 160ms var(--ease-snappy) both;
+  --animate-rise-in: rise-in 220ms var(--ease-snappy) both;
+  --animate-sheet-in: sheet-in 260ms var(--ease-snappy) both;
+  --animate-shimmer: shimmer 1.4s linear infinite;
+  --animate-mic-ring: mic-ring 1.6s var(--ease-snappy) infinite;
+  --animate-dots: dots 1.2s ease-in-out infinite;
+
+  @keyframes fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes rise-in {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes sheet-in {
+    from { opacity: 0; transform: translateY(24px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes shimmer {
+    from { background-position: 200% 0; }
+    to { background-position: -200% 0; }
+  }
+  @keyframes mic-ring {
+    0% { transform: scale(1); opacity: 0.55; }
+    100% { transform: scale(1.75); opacity: 0; }
+  }
+  @keyframes dots {
+    0%, 80%, 100% { opacity: 0.25; transform: translateY(0); }
+    40% { opacity: 1; transform: translateY(-3px); }
+  }
 }
 
 @layer base {
@@ -17,10 +125,29 @@
     scroll-padding-bottom: calc(var(--composer-h, 0px) + 0.5rem);
   }
   body {
-    @apply bg-slate-50 text-slate-900 antialiased;
+    @apply bg-canvas text-ink antialiased;
   }
   :focus-visible {
-    @apply outline-3 outline-offset-2 outline-brand-700;
+    @apply outline-3 outline-offset-2 outline-brand-500;
+  }
+  ::selection {
+    @apply bg-brand-200 text-ink;
+  }
+}
+
+@layer components {
+  /* Skeleton shimmer block (see src/ui/kit.tsx <Skeleton/>). */
+  .skeleton {
+    background: linear-gradient(90deg, #eceff5 25%, #f7f8fb 37%, #eceff5 63%);
+    background-size: 400% 100%;
+    @apply animate-shimmer rounded-md;
+  }
+  /* Horizontally scrolling chip rows: keep them scrollable, hide the bar. */
+  .scroll-quiet {
+    scrollbar-width: none;
+  }
+  .scroll-quiet::-webkit-scrollbar {
+    display: none;
   }
 }
 
@@ -29,6 +156,8 @@
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

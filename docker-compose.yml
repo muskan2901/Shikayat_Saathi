@@ -8,6 +8,15 @@ services:
       DATABASE_URL: sqlite:////data/shikayat.db
       # Generated PIN lives in the volume too: `docker compose exec backend python -m app.admin_pin`
       ADMIN_PIN_FILE: /data/.admin_pin
+      # Every generated secret lives in the volume so it survives rebuilds. Losing .phone_key would make
+      # stored citizen phone numbers unreadable. Logins: `docker compose exec backend python -m app.demo_accounts`
+      DEMO_ACCOUNTS_FILE: /data/.demo_accounts
+      PHONE_KEY_FILE: /data/.phone_key
+      VOICE_API_KEY_FILE: /data/.voice_api_key
+      VOICE_WEBHOOK_SECRET_FILE: /data/.voice_webhook_secret
+      # Sample data (geography, offices, demo officers, ~3,000 simulated complaints) loads on first start.
+      SEED_ON_STARTUP: "true"
+      SEED_DEMO_COMPLAINTS: "true"
       # The API port is published, so clients can reach it directly: don't trust X-Forwarded-For here.
       TRUSTED_PROXIES: ""
       CORS_ORIGINS: http://localhost:5173,http://127.0.0.1:5173
