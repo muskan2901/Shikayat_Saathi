@@ -35,7 +35,7 @@ export async function launch() {
 }
 
 /** A fresh, isolated profile (empty localStorage/sessionStorage) and a page with request/error logging. */
-export async function openPage(browser, { viewport = MOBILE, path = "/" } = {}) {
+export async function openPage(browser, { viewport = MOBILE, path = "/complaint" } = {}) {
   const context = await browser.createBrowserContext();
   const page = await context.newPage();
   await page.setViewport(viewport);

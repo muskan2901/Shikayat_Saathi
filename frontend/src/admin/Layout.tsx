@@ -51,7 +51,7 @@ export function AdminLayout({ active, children }: Props) {
           </ul>
         </nav>
         <div className="hidden space-y-2 px-4 pt-6 md:block">
-          <a href="/" className="block text-sm text-slate-300 underline hover:text-white">
+          <a href="/complaint" className="block text-sm text-slate-300 underline hover:text-white">
             Open citizen app
           </a>
           <button

@@ -127,7 +127,7 @@ function UserMenu() {
               <UserRound aria-hidden="true" className="size-4 text-ink-soft" />
               {t("nav.profile")}
             </Link>
-            <a href="/" className="flex min-h-10 items-center gap-2.5 rounded-lg px-3 text-sm font-medium hover:bg-slate-100">
+            <a href="/complaint" className="flex min-h-10 items-center gap-2.5 rounded-lg px-3 text-sm font-medium hover:bg-slate-100">
               <Globe aria-hidden="true" className="size-4 text-ink-soft" />
               {t("nav.citizenApp")}
             </a>
@@ -242,7 +242,7 @@ export function ConsoleLayout({ route, search, children }: { route: Route; searc
           </ul>
           <div className="mt-auto space-y-2 pt-4">
             <a
-              href="/"
+              href="/complaint"
               title={collapsed ? t("nav.citizenApp") : undefined}
               className={cx("flex min-h-10 items-center gap-3 rounded-lg text-sm font-medium text-ink-soft hover:bg-slate-100 hover:text-ink", collapsed ? "justify-center" : "px-3")}
             >
