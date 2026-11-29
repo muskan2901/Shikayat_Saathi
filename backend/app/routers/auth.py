@@ -1,18 +1,20 @@
 """Console sign-in: POST /api/auth/login, POST /api/auth/logout, GET /api/auth/me, PUT /api/auth/me/phone."""
 
+import logging
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from pydantic import BaseModel, ConfigDict, Field
 from sqlmodel import Session
 
-from app import auth
+from app import auth, demo_accounts
 from app.authz import Principal, principal_for
 from app.config import Settings, get_settings
 from app.console_models import AppUser, GeoArea, GeoDistrict, GeoState, Office
 from app.db import get_session
 from app.phone import PhoneFormatError, mask, protect
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 SessionDep = Annotated[Session, Depends(get_session)]
 SettingsDep = Annotated[Settings, Depends(get_settings)]
@@ -62,7 +64,15 @@ def me_payload(session: Session, principal: Principal) -> dict:
 @router.get("/config")
 def auth_config(settings: SettingsDep):
     """How the login page should offer sign-in. Public, and never touches the PIN lockout."""
-    return {"pin_login_enabled": settings.legacy_pin_enabled, "otp_enabled": False}
+    out: dict = {"pin_login_enabled": settings.legacy_pin_enabled, "otp_enabled": False}
+    if settings.show_demo_logins:
+        try:
+            out["demo_logins"] = demo_accounts.public_demo_logins(settings)
+        except ValueError:
+            # The demo accounts file is corrupt: the page just shows no demo logins; the details are in the log.
+            logger.exception("Couldn't read the demo accounts file %s for the sign-in page", settings.demo_accounts_file)
+            out["demo_logins"] = []
+    return out
 
 
 @router.post("/login")

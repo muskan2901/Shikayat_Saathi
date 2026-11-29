@@ -13,6 +13,8 @@ const REASON_TEXT: Record<SignedOutReason, string> = {
   expired: "Your session ended. Sign in again to continue.",
 };
 
+const ROLE_LABEL: Record<string, string> = { super_admin: "Super admin", dept_admin: "Department admin", officer: "Officer" };
+
 type Props = { authApi: typeof AuthApi; reason: SignedOutReason | null; onSignedIn: (me: Me, auth: AuthMode) => void };
 
 
@@ -54,10 +56,14 @@ export function LoginPage({ authApi, reason, onSignedIn }: Props) {
       setError("Enter your username and password.");
       return;
     }
+    await signIn(username.trim(), password);
+  };
+
+  const signIn = async (user: string, pass: string) => {
     setBusy(true);
     setError(null);
     try {
-      const r = await authApi.login(username.trim(), password);
+      const r = await authApi.login(user, pass);
       const me = loginMe(r);
       if (me) onSignedIn(me, { kind: "session" });
       else if ("otp_challenge_id" in r) {
@@ -228,6 +234,26 @@ export function LoginPage({ authApi, reason, onSignedIn }: Props) {
                   Sign in with the legacy admin PIN
                 </button>
               </div>
+            )}
+            {mode === "password" && !!config?.demo_logins?.length && (
+              <section aria-labelledby="demo-logins" className="space-y-2 rounded-xl bg-canvas p-3 ring-1 ring-inset ring-line">
+                <h2 id="demo-logins" className="text-sm font-bold">Try a demo account</h2>
+                <p className="text-[13px] text-ink-soft">One click signs you in. Each role sees only its own jurisdiction.</p>
+                <ul className="grid gap-1.5">
+                  {config.demo_logins.slice(0, 5).map((d) => (
+                    <li key={d.username}>
+                      <button type="button" disabled={busy} onClick={() => { setUsername(d.username); void signIn(d.username, d.password); }}
+                        className="flex w-full items-center justify-between gap-3 rounded-lg bg-surface px-3 py-2 text-left text-sm ring-1 ring-inset ring-line hover:ring-brand-400 focus-visible:outline-2 focus-visible:outline-brand-600 disabled:opacity-60">
+                        <span className="min-w-0">
+                          <span className="block truncate font-semibold">{d.name}</span>
+                          <span className="block truncate text-xs text-ink-soft">{d.designation}</span>
+                        </span>
+                        <span className="shrink-0 rounded-full bg-brand-50 px-2 py-0.5 text-[11px] font-medium text-brand-800">{ROLE_LABEL[d.role] ?? d.role}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </section>
             )}
             {configError != null && mode === "password" && (
               <p className="text-sm text-ink-soft">Couldn't check the other sign-in options ({errorText(configError)}). Username and password still work.</p>

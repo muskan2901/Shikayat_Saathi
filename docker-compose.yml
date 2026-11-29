@@ -17,6 +17,8 @@ services:
       # Sample data (geography, offices, demo officers, ~3,000 simulated complaints) loads on first start.
       SEED_ON_STARTUP: "true"
       SEED_DEMO_COMPLAINTS: "true"
+      # One-click demo sign-in on /admin (simulated accounts only). Set "false" before exposing this publicly.
+      SHOW_DEMO_LOGINS: "true"
       # The API port is published, so clients can reach it directly: don't trust X-Forwarded-For here.
       TRUSTED_PROXIES: ""
       CORS_ORIGINS: http://localhost:5173,http://127.0.0.1:5173

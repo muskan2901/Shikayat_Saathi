@@ -50,7 +50,8 @@ export type Me = {
   office?: { id: number; name: string } | null;
 };
 
-export type AuthConfig = { pin_login_enabled: boolean; otp_enabled?: boolean };
+export type DemoLogin = { username: string; password: string; name: string; role: string; designation: string };
+export type AuthConfig = { pin_login_enabled: boolean; otp_enabled?: boolean; demo_logins?: DemoLogin[] };
 
 export type LoginResult = { me: Me } | { otp_challenge_id: string };
 

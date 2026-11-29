@@ -120,6 +120,13 @@ def seed_demo_accounts(session: Session, settings: Settings | None = None) -> li
     return created
 
 
+def public_demo_logins(settings: Settings | None = None) -> list[dict[str, str]]:
+    """Demo logins for the sign-in page, in ACCOUNTS order (super admin first). Empty until they're generated."""
+    passwords = read_file(settings)
+    return [{"username": a.handle, "password": passwords[email_for(a.handle)], "name": a.name, "role": a.role,
+             "designation": a.designation} for a in ACCOUNTS if email_for(a.handle) in passwords]
+
+
 def credentials_table(settings: Settings | None = None) -> str | None:
     """The demo logins as a printable table, or None if they haven't been generated yet."""
     settings = settings or get_settings()

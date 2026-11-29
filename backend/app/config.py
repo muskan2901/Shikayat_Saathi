@@ -47,6 +47,9 @@ class Settings(BaseSettings):
     # This one adds ~300 simulated complaints on top (idempotent by seed key).
     seed_demo_complaints: bool = True
     demo_accounts_file: str = str(BACKEND_DIR / "data" / ".demo_accounts")
+    # Show the demo logins (simulated accounts only) on the console sign-in page, so a reviewer can sign in with
+    # one click. Off by default; docker-compose.yml turns it on. Keep it off on any public deployment.
+    show_demo_logins: bool = False
     # Optional: your own mobile, set on every named demo officer so masked-call / reminder tests ring YOUR phone.
     # Unset = demo officers have no phone and calls are refused with a readable reason.
     demo_officer_phone: str | None = None
